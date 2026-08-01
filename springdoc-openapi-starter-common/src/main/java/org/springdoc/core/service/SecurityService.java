@@ -22,11 +22,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import io.swagger.v3.core.util.AnnotationsUtils;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.OAuthScope;
 import io.swagger.v3.oas.models.Operation;
@@ -250,16 +248,7 @@ public class SecurityService {
 		if (StringUtils.isNotBlank(securityScheme.paramName()))
 			securitySchemeObject.setName(securityScheme.paramName());
 
-		if (securityScheme.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), securityScheme.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensions);
-				extensionsResolved.forEach(securitySchemeObject::addExtension);
-			}
-			else {
-				extensions.forEach(securitySchemeObject::addExtension);
-			}
-		}
+		propertyResolverUtils.resolveExtensions(locale, securityScheme.extensions()).forEach(securitySchemeObject::addExtension);
 
 		getOAuthFlows(securityScheme.flows(), locale).ifPresent(securitySchemeObject::setFlows);
 
@@ -293,16 +282,7 @@ public class SecurityService {
 			return Optional.empty();
 
 		OAuthFlows oAuthFlowsObject = new OAuthFlows();
-		if (oAuthFlows.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), oAuthFlows.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensions);
-				extensionsResolved.forEach(oAuthFlowsObject::addExtension);
-			}
-			else {
-				extensions.forEach(oAuthFlowsObject::addExtension);
-			}
-		}
+		propertyResolverUtils.resolveExtensions(locale, oAuthFlows.extensions()).forEach(oAuthFlowsObject::addExtension);
 		getOAuthFlow(oAuthFlows.authorizationCode(), locale).ifPresent(oAuthFlowsObject::setAuthorizationCode);
 		getOAuthFlow(oAuthFlows.clientCredentials(), locale).ifPresent(oAuthFlowsObject::setClientCredentials);
 		getOAuthFlow(oAuthFlows.implicit(), locale).ifPresent(oAuthFlowsObject::setImplicit);
@@ -331,16 +311,7 @@ public class SecurityService {
 		if (StringUtils.isNotBlank(oAuthFlow.tokenUrl()))
 			oAuthFlowObject.setTokenUrl(propertyResolverUtils.resolve(oAuthFlow.tokenUrl(), locale));
 
-		if (oAuthFlow.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), oAuthFlow.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensions);
-				extensionsResolved.forEach(oAuthFlowObject::addExtension);
-			}
-			else {
-				extensions.forEach(oAuthFlowObject::addExtension);
-			}
-		}
+		propertyResolverUtils.resolveExtensions(locale, oAuthFlow.extensions()).forEach(oAuthFlowObject::addExtension);
 		getScopes(oAuthFlow.scopes()).ifPresent(oAuthFlowObject::setScopes);
 		return Optional.of(oAuthFlowObject);
 	}

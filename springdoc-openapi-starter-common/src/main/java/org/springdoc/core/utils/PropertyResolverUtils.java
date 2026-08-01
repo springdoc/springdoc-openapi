@@ -17,12 +17,15 @@
 package org.springdoc.core.utils;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import io.swagger.v3.core.util.AnnotationsUtils;
+import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.models.SpecVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -206,6 +209,20 @@ public class PropertyResolverUtils {
 	 */
 	public boolean isResolveExtensionsProperties() {
 		return springDocConfigProperties.getApiDocs().isResolveExtensionsProperties();
+	}
+
+	/**
+	 * Resolve extensions map from extension annotations.
+	 *
+	 * @param locale               the locale
+	 * @param annotationExtensions the extension annotations
+	 * @return the map
+	 */
+	public Map<String, Object> resolveExtensions(Locale locale, Extension[] annotationExtensions) {
+		if (annotationExtensions.length == 0)
+			return Collections.emptyMap();
+		Map<String, Object> extensions = AnnotationsUtils.getExtensions(isOpenapi31(), annotationExtensions);
+		return isResolveExtensionsProperties() ? resolveExtensions(locale, extensions) : extensions;
 	}
 
 	/**
