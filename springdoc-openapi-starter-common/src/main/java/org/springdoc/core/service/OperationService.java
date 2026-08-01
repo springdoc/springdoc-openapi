@@ -156,7 +156,7 @@ public class OperationService {
 		securityParser.buildSecurityRequirement(apiOperation.security(), operation);
 
 		// Extensions in Operation
-		buildExtensions(apiOperation, operation, locale);
+		propertyResolverUtils.resolveExtensions(locale, apiOperation.extensions()).forEach(operation::addExtension);
 		return openAPI;
 	}
 
@@ -245,26 +245,6 @@ public class OperationService {
 	}
 
 	/**
-	 * Build extensions.
-	 *
-	 * @param apiOperation the api operation
-	 * @param operation    the operation
-	 * @param locale       the locale
-	 */
-	private void buildExtensions(io.swagger.v3.oas.annotations.Operation apiOperation, Operation operation, Locale locale) {
-		if (apiOperation.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), apiOperation.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensions);
-				extensionsResolved.forEach(operation::addExtension);
-			}
-			else {
-				extensions.forEach(operation::addExtension);
-			}
-		}
-	}
-
-	/**
 	 * Build tags.
 	 *
 	 * @param apiOperation the api operation
@@ -307,7 +287,7 @@ public class OperationService {
 				continue;
 			}
 			setDescription(response, apiResponseObject, methodAttributes.getJavadocReturn());
-			setExtensions(response, apiResponseObject, methodAttributes.getLocale());
+			propertyResolverUtils.resolveExtensions(methodAttributes.getLocale(), response.extensions()).forEach(apiResponseObject::addExtension);
 
 			buildResponseContent(methodAttributes, components, classProduces, methodProduces, apiResponsesOp, response, apiResponseObject);
 
@@ -429,28 +409,6 @@ public class OperationService {
 			apiResponsesObject._default(apiResponseObject);
 		}
 	}
-
-	/**
-	 * Sets extensions.
-	 *
-	 * @param response          the response
-	 * @param apiResponseObject the api response object
-	 * @param locale            the locale
-	 */
-	private void setExtensions(io.swagger.v3.oas.annotations.responses.ApiResponse response,
-			ApiResponse apiResponseObject, Locale locale) {
-		if (response.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), response.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensions);
-				extensionsResolved.forEach(apiResponseObject::addExtension);
-			}
-			else {
-				extensions.forEach(apiResponseObject::addExtension);
-			}
-		}
-	}
-
 
 	/**
 	 * Build response.
