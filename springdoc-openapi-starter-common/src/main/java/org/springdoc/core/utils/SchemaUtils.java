@@ -284,7 +284,7 @@ public class SchemaUtils {
 			}
 			if (annotationName.equals(DecimalMin.class.getSimpleName())) {
 				DecimalMin min = (DecimalMin) anno;
-				BigDecimal minValue = BigDecimal.valueOf(Double.parseDouble(min.value()));
+				BigDecimal minValue = new BigDecimal(min.value());
 				if (min.inclusive()) {
 					schema.setMinimum(minValue);
 				}
@@ -298,7 +298,7 @@ public class SchemaUtils {
 			}
 			if (annotationName.equals(DecimalMax.class.getSimpleName())) {
 				DecimalMax max = (DecimalMax) anno;
-				BigDecimal maxValue = BigDecimal.valueOf(Double.parseDouble(max.value()));
+				BigDecimal maxValue = new BigDecimal(max.value());
 				if (max.inclusive()) {
 					schema.setMaximum(maxValue);
 				}
