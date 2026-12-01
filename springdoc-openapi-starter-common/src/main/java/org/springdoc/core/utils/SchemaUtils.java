@@ -291,19 +291,29 @@ public class SchemaUtils {
 			}
 			if (annotationName.equals(DecimalMin.class.getSimpleName())) {
 				DecimalMin min = (DecimalMin) anno;
+				BigDecimal minValue = BigDecimal.valueOf(Double.parseDouble(min.value()));
 				if (min.inclusive()) {
-					schema.setMinimum(BigDecimal.valueOf(Double.parseDouble(min.value())));
+					schema.setMinimum(minValue);
+				}
+				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
+					schema.setExclusiveMinimumValue(minValue);
 				}
 				else {
+					schema.setMinimum(minValue);
 					schema.setExclusiveMinimum(true);
 				}
 			}
 			if (annotationName.equals(DecimalMax.class.getSimpleName())) {
 				DecimalMax max = (DecimalMax) anno;
+				BigDecimal maxValue = BigDecimal.valueOf(Double.parseDouble(max.value()));
 				if (max.inclusive()) {
-					schema.setMaximum(BigDecimal.valueOf(Double.parseDouble(max.value())));
+					schema.setMaximum(maxValue);
+				}
+				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
+					schema.setExclusiveMaximumValue(maxValue);
 				}
 				else {
+					schema.setMaximum(maxValue);
 					schema.setExclusiveMaximum(true);
 				}
 			}
