@@ -17,6 +17,7 @@
 package org.springdoc.core.service;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +43,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.RequestPart;
 
 import static org.springdoc.core.utils.SpringDocAnnotationsUtils.mergeSchema;
+import static org.springframework.util.StringUtils.startsWithIgnoreCase;
 
 
 /**
@@ -330,8 +332,14 @@ public class RequestBodyService {
 					mediaTypeObject.setExample(mediaType.getExample());
 				if (mediaType.getExamples() != null)
 					mediaTypeObject.setExamples(mediaType.getExamples());
-				if (mediaType.getEncoding() != null)
-					mediaTypeObject.setEncoding(mediaType.getEncoding());
+				Map<String, Encoding> encoding = mediaType.getEncoding();
+				if (!parameterEncoding.isEmpty() && startsWithIgnoreCase(value, "multipart/")) {
+					Map<String, Encoding> mergedEncoding = new LinkedHashMap<>(encoding == null ? Map.of() : encoding);
+					parameterEncoding.forEach(mergedEncoding::putIfAbsent);
+					encoding = mergedEncoding;
+				}
+				if (encoding != null)
+					mediaTypeObject.setEncoding(encoding);
 				if (mediaType.getSchema() != null)
 					mediaTypeObject.setSchema(mediaType.getSchema());
 			}
