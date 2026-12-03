@@ -17,6 +17,7 @@
 package org.springdoc.core.configuration
 
 import org.springdoc.core.converters.KotlinInlineClassUnwrappingConverter
+import org.springdoc.core.customizers.KotlinDefaultValueOptionalPropertyCustomizer
 import org.springdoc.core.customizers.KotlinDeprecatedPropertyCustomizer
 import org.springdoc.core.customizers.KotlinNullablePropertyCustomizer
 import org.springdoc.core.customizers.KotlinxSerializationRequiredPropertyCustomizer
@@ -79,6 +80,14 @@ class SpringDocKotlinConfiguration() {
 		@ConditionalOnProperty(name = [Constants.SPRINGDOC_KOTLIN_NULLABLE_PROPERTY_CUSTOMIZER_ENABLED], matchIfMissing = true)
 		fun kotlinNullablePropertyCustomizer(objectMapperProvider: ObjectMapperProvider): KotlinNullablePropertyCustomizer {
 			return KotlinNullablePropertyCustomizer(objectMapperProvider)
+		}
+
+		@Bean
+		@Lazy(false)
+		@ConditionalOnMissingBean
+		@ConditionalOnProperty(name = [Constants.SPRINGDOC_KOTLIN_DEFAULT_VALUE_OPTIONAL_PROPERTY_CUSTOMIZER_ENABLED])
+		fun kotlinDefaultValueOptionalPropertyCustomizer(objectMapperProvider: ObjectMapperProvider): KotlinDefaultValueOptionalPropertyCustomizer {
+			return KotlinDefaultValueOptionalPropertyCustomizer(objectMapperProvider)
 		}
 
 		@Bean
