@@ -16,6 +16,10 @@
 
 package org.springdoc.core.versions;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 
 /**
@@ -77,6 +81,31 @@ public final class MediaTypeVersionStrategy extends SpringDocVersionStrategy {
 		String subtype = mediaType.getSubtype();
 		String produces = type + "/" + subtype + ";" + parameterName + "=" + version;
 		return new String[] { produces };
+	}
+
+	/**
+	 * Adds the handler version to a compatible inherited or default response media type.
+	 * @param produces the response media type
+	 * @return the response media type for the operation
+	 */
+	public String applyVersion(String produces) {
+		if (produces == null || produces.startsWith("!"))
+			return produces;
+
+		MediaType actual;
+		try {
+			actual = MediaType.parseMediaType(produces);
+		}
+		catch (InvalidMediaTypeException ignored) {
+			return produces;
+		}
+		if (!mediaType.isCompatibleWith(actual))
+			return produces;
+
+		Map<String, String> parameters = new LinkedHashMap<>(actual.getParameters());
+		parameters.put(parameterName, version);
+		MediaType target = actual.isConcrete() ? actual : mediaType;
+		return new MediaType(target.getType(), target.getSubtype(), parameters).toString();
 	}
 
 }
