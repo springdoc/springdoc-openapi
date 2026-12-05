@@ -302,16 +302,18 @@ public class MethodAttributes {
 	private void fillMethods(String[] produces, String[] consumes, String[] headers) {
 		if (ArrayUtils.isNotEmpty(produces)) {
 			methodProduces = mergeArrays(methodProduces, produces);
-			if (springDocVersionStrategy instanceof MediaTypeVersionStrategy mediaTypeVersionStrategy
-					&& mediaTypeVersionStrategy.getVersion() != null) {
-				methodProduces = mediaTypeVersionStrategy.buildProduces();
-			}
 		}
 		else if (ArrayUtils.isNotEmpty(classProduces)) {
 			methodProduces = mergeArrays(methodProduces, classProduces);
 		}
 		else if (ArrayUtils.isEmpty(methodProduces)) {
 			methodProduces = new String[] { defaultProducesMediaType };
+		}
+		if (springDocVersionStrategy instanceof MediaTypeVersionStrategy mediaTypeVersionStrategy
+				&& mediaTypeVersionStrategy.getVersion() != null) {
+			methodProduces = ArrayUtils.isNotEmpty(produces)
+					? mediaTypeVersionStrategy.buildProduces()
+					: Arrays.stream(methodProduces).map(mediaTypeVersionStrategy::applyVersion).distinct().toArray(String[]::new);
 		}
 
 		if (ArrayUtils.isNotEmpty(consumes)) {
