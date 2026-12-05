@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-package test.org.springdoc.api.responseversion;
+package test.org.springdoc.api.v31.app286;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springdoc.core.utils.Constants;
-import test.org.springdoc.api.AbstractCommonTest;
+import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Configuration;
@@ -41,8 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author 6londe
  */
-@ContextConfiguration(classes = ImplicitProducesApiVersionTest.TestApplication.class)
-class ImplicitProducesApiVersionTest extends AbstractCommonTest {
+@ContextConfiguration(classes = SpringDocApp286Test.SpringDocTestApp.class)
+public class SpringDocApp286Test extends AbstractSpringDocTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "/inherited-books", "/implicit-books" })
@@ -70,7 +70,7 @@ class ImplicitProducesApiVersionTest extends AbstractCommonTest {
 
 	@SpringBootApplication
 	@Import({ VersionConfiguration.class, InheritedProducesController.class, ImplicitProducesController.class })
-	static class TestApplication {
+	static class SpringDocTestApp {
 	}
 
 	@Configuration
