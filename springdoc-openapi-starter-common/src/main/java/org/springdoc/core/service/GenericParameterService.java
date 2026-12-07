@@ -387,7 +387,8 @@ public class GenericParameterService {
 							Arrays.stream(paramAnnotations),
 							Arrays.stream(typeAnnotations)
 					).toArray(Annotation[]::new);
-			if (type instanceof Class && !((Class<?>) type).isEnum() && optionalWebConversionServiceProvider.isPresent()) {
+			// Kotlin inline types are already resolved; their erased JVM type (e.g. String) must not be remapped via Spring converters
+			if (!resolved.kotlinInline() && type instanceof Class && !((Class<?>) type).isEnum() && optionalWebConversionServiceProvider.isPresent()) {
 				WebConversionServiceProvider webConversionServiceProvider = optionalWebConversionServiceProvider.get();
 				if (!MethodParameterPojoExtractor.isSwaggerPrimitiveType((Class) type) && Arrays.stream(mergedAnnotations)
 						.noneMatch(a -> a.annotationType() == io.swagger.v3.oas.annotations.media.Schema.class)) {
@@ -440,7 +441,7 @@ public class GenericParameterService {
 				&& type == String.class) {
 			Class<?> restored = KotlinInlineParameterResolver.resolveInlineType(methodParameter, type);
 			return restored != null
-					? new TypeAndTypeAnnotations(restored, Arrays.asList(restored.getAnnotations()))
+					? new TypeAndTypeAnnotations(restored, Arrays.asList(restored.getAnnotations()), true)
 					: new TypeAndTypeAnnotations(type, new ArrayList<>());
 		}
 
@@ -471,7 +472,11 @@ public class GenericParameterService {
 	/**
 	 * Pair of resolved Java type and type annotations merged with parameter annotations for {@code extractSchema}.
 	 */
-	private record TypeAndTypeAnnotations(Type type, List<Annotation> typeAnnotations) {
+	private record TypeAndTypeAnnotations(Type type, List<Annotation> typeAnnotations, boolean kotlinInline) {
+
+		TypeAndTypeAnnotations(Type type, List<Annotation> typeAnnotations) {
+			this(type, typeAnnotations, false);
+		}
 	}
 
 	/**
