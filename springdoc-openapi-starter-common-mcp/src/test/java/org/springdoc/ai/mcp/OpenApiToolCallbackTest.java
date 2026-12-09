@@ -16,6 +16,8 @@
 
 package org.springdoc.ai.mcp;
 
+import java.net.URI;
+import java.net.http.HttpRequest;
 import java.util.List;
 import java.util.Map;
 
@@ -126,6 +128,92 @@ class OpenApiToolCallbackTest {
 	@Test
 	void testMissingPathVariableResolvesToEmpty() throws Exception {
 		assertThat(resolvePath(undeclaredPathParamCallback(), "{}")).isEqualTo("/users/");
+	}
+
+	/**
+	 * Builds a callback for {@code GET /items} with the given parameters.
+	 * @param parameters the declared parameters
+	 * @return the callback
+	 */
+	private OpenApiToolCallback itemsCallback(Parameter... parameters) {
+		Operation operation = new Operation();
+		operation.setOperationId("listItems");
+		operation.setParameters(List.of(parameters));
+		return new OpenApiToolCallback("/items", HttpMethod.GET, operation, null, "http://localhost:8080");
+	}
+
+	/**
+	 * Invokes the private {@code buildQueryString} method.
+	 * @param callback the callback under test
+	 * @param inputJson the tool input JSON
+	 * @return the query string
+	 * @throws Exception if JSON parsing fails
+	 */
+	private String buildQueryString(OpenApiToolCallback callback, String inputJson) throws Exception {
+		JsonNode input = objectMapper.readTree(inputJson);
+		return ReflectionTestUtils.invokeMethod(callback, "buildQueryString", input);
+	}
+
+	/**
+	 * An array query parameter is sent as one pair per element.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayQueryParameterIsExploded() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query"),
+				new Parameter().name("limit").in("query"));
+		assertThat(buildQueryString(callback, "{\"tag\":[\"a b\",\"c&d\",null,3],\"limit\":10}"))
+			.isEqualTo("tag=a+b&tag=c%26d&tag=3&limit=10");
+	}
+
+	/**
+	 * An array query parameter declared with {@code explode=false} is sent as a single
+	 * comma-separated pair.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayQueryParameterWithoutExplodeIsCommaSeparated() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query").explode(false));
+		assertThat(buildQueryString(callback, "{\"tag\":[\"a\",\"b,c\"]}")).isEqualTo("tag=a,b%2Cc");
+	}
+
+	/**
+	 * A query parameter set to {@code null} is left out, like an absent one.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testNullQueryParameterIsOmitted() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query"),
+				new Parameter().name("limit").in("query"));
+		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":null}")).isEmpty();
+		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":10}")).isEqualTo("limit=10");
+	}
+
+	/**
+	 * An array header parameter is sent comma-separated, and a {@code null} one is left
+	 * out.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayAndNullHeaderParameters() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("X-Tag").in("header"),
+				new Parameter().name("X-Trace").in("header"));
+		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://localhost:8080/items"));
+		ReflectionTestUtils.invokeMethod(callback, "addHeaders", builder,
+				objectMapper.readTree("{\"X-Tag\":[\"a\",\"b\"],\"X-Trace\":null}"));
+		assertThat(builder.build().headers().map()).containsOnly(Map.entry("X-Tag", List.of("a,b")));
+	}
+
+	/**
+	 * An array path parameter is sent comma-separated with each element encoded, and a
+	 * {@code null} one resolves to an empty segment.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayAndNullPathParameters() throws Exception {
+		assertThat(resolvePath(declaredPathParamCallback(), "{\"id\":[\"1\",\"a/b\"]}")).isEqualTo("/users/1,a%2Fb");
+		assertThat(resolvePath(undeclaredPathParamCallback(), "{\"id\":[\"1\",\"2\"]}")).isEqualTo("/users/1,2");
+		assertThat(resolvePath(declaredPathParamCallback(), "{\"id\":null}")).isEqualTo("/users/");
 	}
 
 	/**

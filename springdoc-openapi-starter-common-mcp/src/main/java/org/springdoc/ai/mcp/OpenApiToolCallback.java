@@ -33,6 +33,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.StringJoiner;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -557,9 +559,9 @@ public class OpenApiToolCallback implements ToolCallback {
 		String resolved = path;
 		if (operation.getParameters() != null) {
 			for (io.swagger.v3.oas.models.parameters.Parameter param : operation.getParameters()) {
-				if ("path".equals(param.getIn()) && input.has(param.getName())) {
+				if ("path".equals(param.getIn()) && input.hasNonNull(param.getName())) {
 					resolved = resolved.replace("{" + param.getName() + "}",
-							encodePathSegment(input.get(param.getName()).asString()));
+							joinValues(input.get(param.getName()), OpenApiToolCallback::encodePathSegment));
 				}
 			}
 		}
@@ -567,7 +569,8 @@ public class OpenApiToolCallback implements ToolCallback {
 		StringBuilder sb = new StringBuilder();
 		while (matcher.find()) {
 			String varName = matcher.group(1);
-			String replacement = input.has(varName) ? encodePathSegment(input.get(varName).asString()) : "";
+			String replacement = input.hasNonNull(varName)
+					? joinValues(input.get(varName), OpenApiToolCallback::encodePathSegment) : "";
 			matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
 		}
 		matcher.appendTail(sb);
@@ -589,7 +592,10 @@ public class OpenApiToolCallback implements ToolCallback {
 	}
 
 	/**
-	 * Builds query string from query parameters.
+	 * Builds query string from query parameters. A parameter that is absent or
+	 * {@code null} is left out. An array is sent as one {@code name=value} pair per
+	 * element, or as a single comma-separated pair when the parameter declares
+	 * {@code explode=false}.
 	 * @param input the tool input
 	 * @return the query string
 	 */
@@ -597,17 +603,75 @@ public class OpenApiToolCallback implements ToolCallback {
 		StringBuilder sb = new StringBuilder();
 		if (operation.getParameters() != null) {
 			for (io.swagger.v3.oas.models.parameters.Parameter param : operation.getParameters()) {
-				if ("query".equals(param.getIn()) && input.has(param.getName())) {
-					if (sb.length() > 0) {
-						sb.append('&');
+				if ("query".equals(param.getIn()) && input.hasNonNull(param.getName())) {
+					JsonNode value = input.get(param.getName());
+					String name = URLEncoder.encode(param.getName(), StandardCharsets.UTF_8);
+					if (value.isArray() && !Boolean.FALSE.equals(param.getExplode())) {
+						for (JsonNode element : value) {
+							if (!element.isNull()) {
+								appendQueryPair(sb, name, encodeQueryValue(toText(element)));
+							}
+						}
 					}
-					sb.append(URLEncoder.encode(param.getName(), StandardCharsets.UTF_8))
-						.append('=')
-						.append(URLEncoder.encode(input.get(param.getName()).asString(), StandardCharsets.UTF_8));
+					else {
+						appendQueryPair(sb, name, joinValues(value, OpenApiToolCallback::encodeQueryValue));
+					}
 				}
 			}
 		}
 		return sb.toString();
+	}
+
+	/**
+	 * Appends one {@code name=value} pair to a query string.
+	 * @param sb the query string built so far
+	 * @param encodedName the encoded parameter name
+	 * @param encodedValue the encoded parameter value
+	 */
+	private static void appendQueryPair(StringBuilder sb, String encodedName, String encodedValue) {
+		if (sb.length() > 0) {
+			sb.append('&');
+		}
+		sb.append(encodedName).append('=').append(encodedValue);
+	}
+
+	/**
+	 * Encodes a query parameter value.
+	 * @param value the raw value
+	 * @return the encoded value
+	 */
+	private static String encodeQueryValue(String value) {
+		return URLEncoder.encode(value, StandardCharsets.UTF_8);
+	}
+
+	/**
+	 * Converts a parameter value to the text sent for it. The elements of an array are
+	 * encoded one by one and joined with commas, and {@code null} elements are left out.
+	 * @param value the parameter value
+	 * @param encoder the encoding applied to each element
+	 * @return the encoded text
+	 */
+	private static String joinValues(JsonNode value, UnaryOperator<String> encoder) {
+		if (!value.isArray()) {
+			return encoder.apply(toText(value));
+		}
+		StringJoiner joiner = new StringJoiner(",");
+		for (JsonNode element : value) {
+			if (!element.isNull()) {
+				joiner.add(encoder.apply(toText(element)));
+			}
+		}
+		return joiner.toString();
+	}
+
+	/**
+	 * Returns the text of a single value: the plain text of a scalar, or the JSON of an
+	 * object or a nested array.
+	 * @param value the value
+	 * @return its text
+	 */
+	private static String toText(JsonNode value) {
+		return value.isValueNode() ? value.asString() : value.toString();
 	}
 
 	/**
@@ -618,8 +682,8 @@ public class OpenApiToolCallback implements ToolCallback {
 	private void addHeaders(HttpRequest.Builder requestBuilder, JsonNode input) {
 		if (operation.getParameters() != null) {
 			for (io.swagger.v3.oas.models.parameters.Parameter param : operation.getParameters()) {
-				if ("header".equals(param.getIn()) && input.has(param.getName())) {
-					requestBuilder.header(param.getName(), input.get(param.getName()).asString());
+				if ("header".equals(param.getIn()) && input.hasNonNull(param.getName())) {
+					requestBuilder.header(param.getName(), joinValues(input.get(param.getName()), UnaryOperator.identity()));
 				}
 			}
 		}
