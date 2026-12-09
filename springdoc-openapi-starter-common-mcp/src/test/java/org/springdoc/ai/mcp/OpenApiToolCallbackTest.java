@@ -16,9 +16,16 @@
 
 package org.springdoc.ai.mcp;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
+import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.models.Operation;
@@ -126,6 +133,135 @@ class OpenApiToolCallbackTest {
 	@Test
 	void testMissingPathVariableResolvesToEmpty() throws Exception {
 		assertThat(resolvePath(undeclaredPathParamCallback(), "{}")).isEqualTo("/users/");
+	}
+
+	/**
+	 * Builds a callback for {@code GET /items} with the given parameters.
+	 * @param parameters the declared parameters
+	 * @return the callback
+	 */
+	private OpenApiToolCallback itemsCallback(Parameter... parameters) {
+		Operation operation = new Operation();
+		operation.setOperationId("listItems");
+		operation.setParameters(List.of(parameters));
+		return new OpenApiToolCallback("/items", HttpMethod.GET, operation, null, "http://localhost:8080");
+	}
+
+	/**
+	 * Invokes the private {@code buildQueryString} method.
+	 * @param callback the callback under test
+	 * @param inputJson the tool input JSON
+	 * @return the query string
+	 * @throws Exception if JSON parsing fails
+	 */
+	private String buildQueryString(OpenApiToolCallback callback, String inputJson) throws Exception {
+		JsonNode input = objectMapper.readTree(inputJson);
+		return ReflectionTestUtils.invokeMethod(callback, "buildQueryString", input);
+	}
+
+	/**
+	 * An array query parameter is sent as one pair per element.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayQueryParameterIsExploded() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query"),
+				new Parameter().name("limit").in("query"));
+		assertThat(buildQueryString(callback, "{\"tag\":[\"a b\",\"c&d\",null,3],\"limit\":10}"))
+			.isEqualTo("tag=a+b&tag=c%26d&tag=3&limit=10");
+	}
+
+	/**
+	 * An array query parameter declared with {@code explode=false} is sent as a single
+	 * comma-separated pair.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayQueryParameterWithoutExplodeIsCommaSeparated() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query").explode(false));
+		assertThat(buildQueryString(callback, "{\"tag\":[\"a\",\"b,c\"]}")).isEqualTo("tag=a,b%2Cc");
+	}
+
+	/**
+	 * A query parameter set to {@code null} is left out, like an absent one.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testNullQueryParameterIsOmitted() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("tag").in("query"),
+				new Parameter().name("limit").in("query"));
+		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":null}")).isEmpty();
+		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":10}")).isEqualTo("limit=10");
+	}
+
+	/**
+	 * An empty array query parameter is left out, whatever its {@code explode} setting.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testEmptyArrayQueryParameterIsOmitted() throws Exception {
+		assertThat(buildQueryString(itemsCallback(new Parameter().name("tag").in("query")), "{\"tag\":[]}")).isEmpty();
+		assertThat(buildQueryString(itemsCallback(new Parameter().name("tag").in("query").explode(false)),
+				"{\"tag\":[]}"))
+			.isEmpty();
+	}
+
+	/**
+	 * A tool call with an array query parameter and a {@code null} one reaches the server
+	 * with one pair per element and without the {@code null} parameter.
+	 * @throws Exception if the server cannot be started
+	 */
+	@Test
+	void testCallSendsArrayQueryParameterToTheServer() throws Exception {
+		AtomicReference<String> receivedQuery = new AtomicReference<>();
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/items", exchange -> {
+			receivedQuery.set(exchange.getRequestURI().getRawQuery());
+			exchange.sendResponseHeaders(200, -1);
+			exchange.close();
+		});
+		server.start();
+		try {
+			Operation operation = new Operation();
+			operation.setOperationId("listItems");
+			operation.setParameters(List.of(new Parameter().name("tag").in("query"),
+					new Parameter().name("limit").in("query")));
+			OpenApiToolCallback callback = new OpenApiToolCallback("/items", HttpMethod.GET, operation, null,
+					"http://localhost:" + server.getAddress().getPort());
+			HttpResponse<String> response = callback.callWithStatusCode("{\"tag\":[\"a\",\"b\"],\"limit\":null}");
+			assertThat(response.statusCode()).isEqualTo(200);
+			assertThat(receivedQuery.get()).isEqualTo("tag=a&tag=b");
+		}
+		finally {
+			server.stop(0);
+		}
+	}
+
+	/**
+	 * An array header parameter is sent comma-separated, and a {@code null} one is left
+	 * out.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayAndNullHeaderParameters() throws Exception {
+		OpenApiToolCallback callback = itemsCallback(new Parameter().name("X-Tag").in("header"),
+				new Parameter().name("X-Trace").in("header"));
+		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://localhost:8080/items"));
+		ReflectionTestUtils.invokeMethod(callback, "addHeaders", builder,
+				objectMapper.readTree("{\"X-Tag\":[\"a\",\"b\"],\"X-Trace\":null}"));
+		assertThat(builder.build().headers().map()).containsOnly(Map.entry("X-Tag", List.of("a,b")));
+	}
+
+	/**
+	 * An array path parameter is sent comma-separated with each element encoded, and a
+	 * {@code null} one resolves to an empty segment.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testArrayAndNullPathParameters() throws Exception {
+		assertThat(resolvePath(declaredPathParamCallback(), "{\"id\":[\"1\",\"a/b\"]}")).isEqualTo("/users/1,a%2Fb");
+		assertThat(resolvePath(undeclaredPathParamCallback(), "{\"id\":[\"1\",\"2\"]}")).isEqualTo("/users/1,2");
+		assertThat(resolvePath(declaredPathParamCallback(), "{\"id\":null}")).isEqualTo("/users/");
 	}
 
 	/**
