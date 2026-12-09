@@ -16,11 +16,16 @@
 
 package org.springdoc.ai.mcp;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
+import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.models.Operation;
@@ -187,6 +192,49 @@ class OpenApiToolCallbackTest {
 				new Parameter().name("limit").in("query"));
 		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":null}")).isEmpty();
 		assertThat(buildQueryString(callback, "{\"tag\":null,\"limit\":10}")).isEqualTo("limit=10");
+	}
+
+	/**
+	 * An empty array query parameter is left out, whatever its {@code explode} setting.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testEmptyArrayQueryParameterIsOmitted() throws Exception {
+		assertThat(buildQueryString(itemsCallback(new Parameter().name("tag").in("query")), "{\"tag\":[]}")).isEmpty();
+		assertThat(buildQueryString(itemsCallback(new Parameter().name("tag").in("query").explode(false)),
+				"{\"tag\":[]}"))
+			.isEmpty();
+	}
+
+	/**
+	 * A tool call with an array query parameter and a {@code null} one reaches the server
+	 * with one pair per element and without the {@code null} parameter.
+	 * @throws Exception if the server cannot be started
+	 */
+	@Test
+	void testCallSendsArrayQueryParameterToTheServer() throws Exception {
+		AtomicReference<String> receivedQuery = new AtomicReference<>();
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/items", exchange -> {
+			receivedQuery.set(exchange.getRequestURI().getRawQuery());
+			exchange.sendResponseHeaders(200, -1);
+			exchange.close();
+		});
+		server.start();
+		try {
+			Operation operation = new Operation();
+			operation.setOperationId("listItems");
+			operation.setParameters(List.of(new Parameter().name("tag").in("query"),
+					new Parameter().name("limit").in("query")));
+			OpenApiToolCallback callback = new OpenApiToolCallback("/items", HttpMethod.GET, operation, null,
+					"http://localhost:" + server.getAddress().getPort());
+			HttpResponse<String> response = callback.callWithStatusCode("{\"tag\":[\"a\",\"b\"],\"limit\":null}");
+			assertThat(response.statusCode()).isEqualTo(200);
+			assertThat(receivedQuery.get()).isEqualTo("tag=a&tag=b");
+		}
+		finally {
+			server.stop(0);
+		}
 	}
 
 	/**

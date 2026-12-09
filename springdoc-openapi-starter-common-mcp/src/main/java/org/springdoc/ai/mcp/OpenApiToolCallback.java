@@ -593,9 +593,9 @@ public class OpenApiToolCallback implements ToolCallback {
 
 	/**
 	 * Builds query string from query parameters. A parameter that is absent or
-	 * {@code null} is left out. An array is sent as one {@code name=value} pair per
-	 * element, or as a single comma-separated pair when the parameter declares
-	 * {@code explode=false}.
+	 * {@code null} is left out, and so is an empty array. An array is sent as one
+	 * {@code name=value} pair per element, or as a single comma-separated pair when the
+	 * parameter declares {@code explode=false}.
 	 * @param input the tool input
 	 * @return the query string
 	 */
@@ -613,7 +613,7 @@ public class OpenApiToolCallback implements ToolCallback {
 							}
 						}
 					}
-					else {
+					else if (!value.isArray() || !value.isEmpty()) {
 						appendQueryPair(sb, name, joinValues(value, OpenApiToolCallback::encodeQueryValue));
 					}
 				}
