@@ -1,0 +1,181 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/wrapped": {
+      "post": {
+        "tags": [
+          "input-model-controller"
+        ],
+        "operationId": "createWrapped",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wrapper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/plain": {
+      "post": {
+        "tags": [
+          "input-model-controller"
+        ],
+        "operationId": "createPlain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlainThing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/annotated": {
+      "get": {
+        "tags": [
+          "input-model-controller"
+        ],
+        "operationId": "readAnnotated",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotatedThing"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "input-model-controller"
+        ],
+        "operationId": "createAnnotated",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotatedThing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnnotatedThing": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "renamed_default": {
+            "type": "string"
+          },
+          "forced": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "forced",
+          "name"
+        ]
+      },
+      "PlainThing": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "tags"
+        ]
+      },
+      "Wrapper": {
+        "type": "object",
+        "properties": {
+          "annotated": {
+            "$ref": "#/components/schemas/AnnotatedThing"
+          },
+          "plain": {
+            "$ref": "#/components/schemas/PlainThing"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotatedThing"
+            }
+          }
+        },
+        "required": [
+          "annotated",
+          "count",
+          "items",
+          "plain"
+        ]
+      }
+    }
+  }
+}

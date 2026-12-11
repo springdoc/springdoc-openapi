@@ -1220,6 +1220,11 @@ public class SpringDocConfigProperties {
 		 */
 		private KotlinxSerializationRequiredPropertyCustomizer kotlinxSerializationRequiredPropertyCustomizer = new KotlinxSerializationRequiredPropertyCustomizer();
 
+		/**
+		 * The Kotlin default value optional property customizer.
+		 */
+		private KotlinDefaultValueOptionalPropertyCustomizer kotlinDefaultValueOptionalPropertyCustomizer = new KotlinDefaultValueOptionalPropertyCustomizer();
+
 
 		/**
 		 * Gets deprecating converter.
@@ -1294,6 +1299,24 @@ public class SpringDocConfigProperties {
 		}
 
 		/**
+		 * Gets Kotlin default value optional property customizer.
+		 *
+		 * @return the Kotlin default value optional property customizer
+		 */
+		public KotlinDefaultValueOptionalPropertyCustomizer getKotlinDefaultValueOptionalPropertyCustomizer() {
+			return kotlinDefaultValueOptionalPropertyCustomizer;
+		}
+
+		/**
+		 * Sets Kotlin default value optional property customizer.
+		 *
+		 * @param kotlinDefaultValueOptionalPropertyCustomizer the Kotlin default value optional property customizer
+		 */
+		public void setKotlinDefaultValueOptionalPropertyCustomizer(KotlinDefaultValueOptionalPropertyCustomizer kotlinDefaultValueOptionalPropertyCustomizer) {
+			this.kotlinDefaultValueOptionalPropertyCustomizer = kotlinDefaultValueOptionalPropertyCustomizer;
+		}
+
+		/**
 		 * Gets kotlinx.serialization required property customizer.
 		 *
 		 * @return the kotlinx.serialization required property customizer
@@ -1340,6 +1363,37 @@ public class SpringDocConfigProperties {
 			 * Mark the schema properties of nullable Kotlin types (Type?) as nullable.
 			 */
 			private boolean enabled = true;
+
+			/**
+			 * Is enabled boolean.
+			 *
+			 * @return the boolean
+			 */
+			public boolean isEnabled() {
+				return enabled;
+			}
+
+			/**
+			 * Sets enabled.
+			 *
+			 * @param enabled the enabled
+			 */
+			public void setEnabled(boolean enabled) {
+				this.enabled = enabled;
+			}
+		}
+
+		/**
+		 * The Kotlin default value optional property customizer.
+		 */
+		public static class KotlinDefaultValueOptionalPropertyCustomizer {
+
+			/**
+			 * Remove from the required properties the properties of all the Kotlin classes that have a
+			 * default value in the primary constructor. When false, this only applies to the classes
+			 * annotated with {@link org.springdoc.core.annotations.InputModel}.
+			 */
+			private boolean enabled;
 
 			/**
 			 * Is enabled boolean.
