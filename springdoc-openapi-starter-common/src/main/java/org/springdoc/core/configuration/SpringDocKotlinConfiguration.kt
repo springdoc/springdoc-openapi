@@ -21,7 +21,6 @@ import org.springdoc.core.customizers.KotlinDefaultValueOptionalPropertyCustomiz
 import org.springdoc.core.customizers.KotlinDeprecatedPropertyCustomizer
 import org.springdoc.core.customizers.KotlinNullablePropertyCustomizer
 import org.springdoc.core.customizers.KotlinxSerializationRequiredPropertyCustomizer
-import org.springdoc.core.properties.SpringDocConfigProperties
 import org.springdoc.core.providers.ObjectMapperProvider
 import org.springdoc.core.utils.Constants
 import org.springdoc.core.utils.SpringDocKotlinUtils
@@ -37,6 +36,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Lazy
+import org.springframework.core.env.Environment
 import kotlin.coroutines.Continuation
 
 /**
@@ -88,11 +88,11 @@ class SpringDocKotlinConfiguration() {
 		@ConditionalOnMissingBean
 		fun kotlinDefaultValueOptionalPropertyCustomizer(
 			objectMapperProvider: ObjectMapperProvider,
-			springDocConfigProperties: SpringDocConfigProperties
+			environment: Environment
 		): KotlinDefaultValueOptionalPropertyCustomizer {
 			return KotlinDefaultValueOptionalPropertyCustomizer(
 				objectMapperProvider,
-				springDocConfigProperties.modelConverters.kotlinDefaultValueOptionalPropertyCustomizer.isEnabled
+				environment.getProperty(Constants.SPRINGDOC_KOTLIN_DEFAULT_VALUE_OPTIONAL_PROPERTY_CUSTOMIZER_ENABLED, Boolean::class.java, false)
 			)
 		}
 
