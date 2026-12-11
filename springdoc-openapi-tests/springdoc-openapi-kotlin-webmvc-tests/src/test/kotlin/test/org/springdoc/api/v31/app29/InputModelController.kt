@@ -42,6 +42,7 @@ data class Wrapper(
 	val annotated: AnnotatedThing,
 	val plain: PlainThing,
 	val count: Int = 0,
+	val items: List<AnnotatedThing> = emptyList(),
 )
 
 @RestController
@@ -52,6 +53,9 @@ class InputModelController {
 
 	@PostMapping("/plain")
 	fun createPlain(@RequestBody thing: PlainThing) = Unit
+
+	@org.springframework.web.bind.annotation.GetMapping("/annotated")
+	fun readAnnotated(): AnnotatedThing = AnnotatedThing("n")
 
 	@PostMapping("/wrapped")
 	fun createWrapped(@RequestBody wrapper: Wrapper) = Unit

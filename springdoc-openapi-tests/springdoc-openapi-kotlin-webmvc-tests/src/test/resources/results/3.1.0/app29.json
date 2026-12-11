@@ -58,6 +58,24 @@
       }
     },
     "/annotated": {
+      "get": {
+        "tags": [
+          "input-model-controller"
+        ],
+        "operationId": "readAnnotated",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotatedThing"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "input-model-controller"
@@ -143,11 +161,18 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotatedThing"
+            }
           }
         },
         "required": [
           "annotated",
           "count",
+          "items",
           "plain"
         ]
       }
