@@ -1389,8 +1389,9 @@ public class SpringDocConfigProperties {
 		public static class KotlinDefaultValueOptionalPropertyCustomizer {
 
 			/**
-			 * Remove from the required properties the properties of Kotlin classes that have a
-			 * default value in the primary constructor.
+			 * Remove from the required properties the properties of all the Kotlin classes that have a
+			 * default value in the primary constructor. When false, this only applies to the classes
+			 * annotated with {@link org.springdoc.core.annotations.InputModel}.
 			 */
 			private boolean enabled;
 

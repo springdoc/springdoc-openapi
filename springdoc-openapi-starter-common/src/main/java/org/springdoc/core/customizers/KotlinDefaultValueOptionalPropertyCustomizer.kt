@@ -21,6 +21,7 @@ import io.swagger.v3.core.converter.ModelConverter
 import io.swagger.v3.core.converter.ModelConverterContext
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
+import org.springdoc.core.annotations.InputModel
 import org.springdoc.core.providers.ObjectMapperProvider
 import tools.jackson.databind.JavaType
 import kotlin.reflect.KAnnotatedElement
@@ -39,12 +40,19 @@ import kotlin.reflect.jvm.javaGetter
  * `@Schema(requiredMode = REQUIRED)` stays required.
  *
  * The schema of a class is built once, so a class used as a request and as a response gets the
- * same `required` list: this customizer is disabled by default.
+ * same `required` list. For this reason the customizer only changes the classes annotated with
+ * [InputModel], unless it is enabled for all the classes with
+ * `springdoc.model-converters.kotlin-default-value-optional-property-customizer.enabled=true`.
  *
  * See: https://github.com/springdoc/springdoc-openapi/issues/3463
+ *
+ * @param objectMapperProvider the object mapper provider
+ * @param enabledForAllClasses whether the customizer changes every Kotlin class, and not only the
+ * classes annotated with [InputModel]
  */
 class KotlinDefaultValueOptionalPropertyCustomizer(
-	private val objectMapperProvider: ObjectMapperProvider
+	private val objectMapperProvider: ObjectMapperProvider,
+	private val enabledForAllClasses: Boolean = false
 ) : ModelConverter {
 
 	override fun resolve(type: AnnotatedType, context: ModelConverterContext, chain: Iterator<ModelConverter>): Schema<*>? {
@@ -58,6 +66,8 @@ class KotlinDefaultValueOptionalPropertyCustomizer(
 		}
 		val rawClass = javaType.rawClass
 		if (rawClass == null || rawClass.annotations.none { it.annotationClass.java.name == KOTLIN_METADATA })
+			return resolvedSchema
+		if (!enabledForAllClasses && !rawClass.isAnnotationPresent(InputModel::class.java))
 			return resolvedSchema
 		val targetSchema = resolveTargetSchema(resolvedSchema, context) ?: return resolvedSchema
 		val required = targetSchema.required
