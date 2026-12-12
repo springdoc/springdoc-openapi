@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.2] - Unreleased
+
+### Changed
+
+- Upgrade swagger-ui to version **5.36.0**
+- Upgrade Scalar to version **0.12.3**
+- Upgrade Spring AI to version **2.1.0**
+- Upgrade Spring Cloud Function to version **5.1.0**
+
+### Fixed
+
+- #3458 – The published Kotlin metadata targets Kotlin 2.2 again, so applications compiling with Kotlin 2.2, such as Spring Boot 4.0 and 4.1 applications, can use springdoc-openapi 3.2.x instead of failing with an incompatible metadata version
+- #3462 – A parameter declaring `@Parameter(style = ...)` is documented when the default locale is Turkish, instead of failing the documentation request
+- #3449 – `@Size` keeps the stricter minimum already set on a parameter, such as the `minLength` or `minItems` of 1 given by `@NotBlank` or `@NotEmpty`, instead of lowering it to `0`
+- #3457 – An exclusive `@DecimalMin` or `@DecimalMax` keeps its bound: `minimum` or `maximum` with the exclusive flag in OpenAPI 3.0, `exclusiveMinimum` or `exclusiveMaximum` in OpenAPI 3.1
+- #3455 – `@DecimalMin` and `@DecimalMax` bounds keep their exact decimal value, instead of being rounded through a `double`
+- #3461 – Each multipart part keeps its own encoding when several `@RequestPart` parameters declare a content type, or when the request body declares the encoding of another part
+- #3459 – A Kotlin value class parameter backed by a `String` gets the schema of the value class on every run, instead of a type that depended on the order of the registered converters
+- #3469 – A property declared as `HttpStatusCode` is documented like one declared as `HttpStatus`, instead of an object schema that no value matches
+- #3451 – MCP tool calls send an array parameter as one query pair per element (or one comma-separated value with `explode=false`, and in headers and paths), and leave out the parameters set to `null`
+- #3465 – With media type API versioning, the version parameter is added to a response media type inherited from the controller or used by default, so each version keeps its own response schema
+
 ## [3.2.1] - 2026-11-20
 
 ### Security
