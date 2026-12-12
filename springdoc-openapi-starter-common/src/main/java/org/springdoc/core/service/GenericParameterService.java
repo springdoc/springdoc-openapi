@@ -612,8 +612,8 @@ public class GenericParameterService {
 	 * @param p         the p
 	 */
 	private void setParameterStyle(Parameter parameter, io.swagger.v3.oas.annotations.Parameter p) {
-		if (StringUtils.isNotBlank(p.style().toString())) {
-			parameter.setStyle(StyleEnum.valueOf(p.style().toString().toUpperCase()));
+		if (p.style() != ParameterStyle.DEFAULT) {
+			parameter.setStyle(StyleEnum.valueOf(p.style().name()));
 		}
 	}
 
