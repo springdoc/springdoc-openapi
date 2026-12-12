@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package test.org.springdoc.api.v31.app286;
+package test.org.springdoc.api.v31.app287;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -41,8 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author 6londe
  */
-@ContextConfiguration(classes = SpringDocApp286Test.SpringDocTestApp.class)
-public class SpringDocApp286Test extends AbstractSpringDocTest {
+@ContextConfiguration(classes = SpringDocApp287Test.SpringDocTestApp.class)
+public class SpringDocApp287Test extends AbstractSpringDocTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "/inherited-books", "/implicit-books" })
