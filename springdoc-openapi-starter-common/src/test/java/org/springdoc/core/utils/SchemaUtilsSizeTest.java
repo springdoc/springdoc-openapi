@@ -32,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * {@code @Size} keeps the stricter of its own minimum and the one already on the schema, such as
  * the {@code minLength} or {@code minItems} of 1 that {@code @NotBlank} and {@code @NotEmpty} give.
+ *
+ * @author AdzerKI
  */
 class SchemaUtilsSizeTest {
 

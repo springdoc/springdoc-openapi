@@ -38,6 +38,8 @@ import java.util.Optional
 
 /**
  * Tests the schema calculation of [GenericParameterService] for Kotlin value class parameters.
+ *
+ * @author Mattias-Sehlstedt
  */
 class GenericParameterServiceKotlinInlineTest {
 

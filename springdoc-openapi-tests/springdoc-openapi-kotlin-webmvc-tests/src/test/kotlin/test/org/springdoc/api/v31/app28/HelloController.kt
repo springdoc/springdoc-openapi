@@ -23,6 +23,11 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
+/**
+ * The type Hello controller.
+ *
+ * @author Mattias-Sehlstedt
+ */
 @RestController
 @RequestMapping("/api/v2/hello")
 @Tag(name = "Hello")
