@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.2] - Unreleased
+
+### Changed
+
+- Upgrade swagger-core to version **2.2.56**
+- Upgrade swagger-ui to version **5.36.0**
+- Upgrade Scalar to version **0.10.0**
+
+### Fixed
+
+- #3462 – A parameter declaring `@Parameter(style = ...)` is documented when the default locale is Turkish, instead of failing the documentation request
+- #3449 – `@Size` keeps the stricter minimum already set on a parameter, such as the `minLength` or `minItems` of 1 given by `@NotBlank` or `@NotEmpty`, instead of lowering it to `0`
+- #3457 – An exclusive `@DecimalMin` or `@DecimalMax` keeps its bound: `minimum` or `maximum` with the exclusive flag in OpenAPI 3.0, `exclusiveMinimum` or `exclusiveMaximum` in OpenAPI 3.1
+- #3455 – `@DecimalMin` and `@DecimalMax` bounds keep their exact decimal value, instead of being rounded through a `double`
+- #3461 – Each multipart part keeps its own encoding when several `@RequestPart` parameters declare a content type, or when the request body declares the encoding of another part
+- #3459 – A Kotlin value class parameter backed by a `String` gets the schema of the value class on every run, instead of a type that depended on the order of the registered converters
+- #3469 – A property declared as `HttpStatusCode` is documented like one declared as `HttpStatus`, instead of an object schema that no value matches
+
 ## [2.10.1] - 2026-11-20
 
 ### Security
