@@ -109,10 +109,7 @@
             "format": "int32",
             "description": "renamed and described"
           }
-        },
-        "required": [
-          "renamed_non_null"
-        ]
+        }
       }
     }
   }

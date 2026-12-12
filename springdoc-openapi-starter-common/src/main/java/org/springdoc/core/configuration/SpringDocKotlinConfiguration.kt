@@ -19,6 +19,7 @@ package org.springdoc.core.configuration
 import org.springdoc.core.converters.KotlinInlineClassUnwrappingConverter
 import org.springdoc.core.customizers.KotlinDeprecatedPropertyCustomizer
 import org.springdoc.core.customizers.KotlinNullablePropertyCustomizer
+import org.springdoc.core.customizers.KotlinRequestSchemaCustomizer
 import org.springdoc.core.customizers.KotlinxSerializationRequiredPropertyCustomizer
 import org.springdoc.core.providers.ObjectMapperProvider
 import org.springdoc.core.utils.Constants
@@ -79,6 +80,15 @@ class SpringDocKotlinConfiguration() {
 		@ConditionalOnProperty(name = [Constants.SPRINGDOC_KOTLIN_NULLABLE_PROPERTY_CUSTOMIZER_ENABLED], matchIfMissing = true)
 		fun kotlinNullablePropertyCustomizer(objectMapperProvider: ObjectMapperProvider): KotlinNullablePropertyCustomizer {
 			return KotlinNullablePropertyCustomizer(objectMapperProvider)
+		}
+
+		@Bean
+		@Lazy(false)
+		@ConditionalOnMissingBean
+		@ConditionalOnClass(name = ["tools.jackson.module.kotlin.KotlinModule"])
+		@ConditionalOnProperty(name = [Constants.SPRINGDOC_KOTLIN_REQUEST_SCHEMA_CUSTOMIZER_ENABLED], matchIfMissing = true)
+		fun kotlinRequestSchemaCustomizer(objectMapperProvider: ObjectMapperProvider): KotlinRequestSchemaCustomizer {
+			return KotlinRequestSchemaCustomizer(objectMapperProvider)
 		}
 
 		@Bean

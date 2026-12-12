@@ -1220,6 +1220,11 @@ public class SpringDocConfigProperties {
 		 */
 		private KotlinxSerializationRequiredPropertyCustomizer kotlinxSerializationRequiredPropertyCustomizer = new KotlinxSerializationRequiredPropertyCustomizer();
 
+		/**
+		 * The Kotlin request schema customizer.
+		 */
+		private KotlinRequestSchemaCustomizer kotlinRequestSchemaCustomizer = new KotlinRequestSchemaCustomizer();
+
 
 		/**
 		 * Gets deprecating converter.
@@ -1312,6 +1317,24 @@ public class SpringDocConfigProperties {
 		}
 
 		/**
+		 * Gets Kotlin request schema customizer.
+		 *
+		 * @return the Kotlin request schema customizer
+		 */
+		public KotlinRequestSchemaCustomizer getKotlinRequestSchemaCustomizer() {
+			return kotlinRequestSchemaCustomizer;
+		}
+
+		/**
+		 * Sets Kotlin request schema customizer.
+		 *
+		 * @param kotlinRequestSchemaCustomizer the Kotlin request schema customizer
+		 */
+		public void setKotlinRequestSchemaCustomizer(KotlinRequestSchemaCustomizer kotlinRequestSchemaCustomizer) {
+			this.kotlinRequestSchemaCustomizer = kotlinRequestSchemaCustomizer;
+		}
+
+		/**
 		 * Gets Java nullable property customizer.
 		 *
 		 * @return the Java nullable property customizer
@@ -1370,6 +1393,39 @@ public class SpringDocConfigProperties {
 			/**
 			 * Mark the properties of kotlinx.serialization @Serializable classes without a default
 			 * value as required, when jackson-module-kotlin is absent.
+			 */
+			private boolean enabled = true;
+
+			/**
+			 * Is enabled boolean.
+			 *
+			 * @return the boolean
+			 */
+			public boolean isEnabled() {
+				return enabled;
+			}
+
+			/**
+			 * Sets enabled.
+			 *
+			 * @param enabled the enabled
+			 */
+			public void setEnabled(boolean enabled) {
+				this.enabled = enabled;
+			}
+		}
+
+		/**
+		 * The Kotlin request schema customizer.
+		 *
+		 * @author bnasslahsen
+		 */
+		public static class KotlinRequestSchemaCustomizer {
+
+			/**
+			 * Document the Kotlin properties with a default value as optional on the request side:
+			 * a schema used in requests and responses gets a request copy, named with the Request
+			 * suffix, without these properties in its required list.
 			 */
 			private boolean enabled = true;
 

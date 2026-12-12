@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - Unreleased
+
+### Changed
+
+- #3463 – A Kotlin property with a default value is optional on the request side and required on the response side. A schema used only in requests drops these properties from its `required` list, a schema used only in responses keeps them, and a schema used in both directions gets a copy named with the `Request` suffix, used by the request bodies, parameters and callback responses, and by the request copies of the schemas that reference it. Generated clients of an application whose Kotlin classes are used in both directions therefore get new request types, such as `ItemRequest`. A property annotated with `@Schema(requiredMode = REQUIRED)` stays required. Disable it with `springdoc.model-converters.kotlin-request-schema-customizer.enabled=false`
+
 ## [3.2.2] - Unreleased
 
 ### Changed
