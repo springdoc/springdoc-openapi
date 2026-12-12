@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - #3461 – Each multipart part keeps its own encoding when several `@RequestPart` parameters declare a content type, or when the request body declares the encoding of another part
 - #3459 – A Kotlin value class parameter backed by a `String` gets the schema of the value class on every run, instead of a type that depended on the order of the registered converters
 - #3469 – A property declared as `HttpStatusCode` is documented like one declared as `HttpStatus`, instead of an object schema that no value matches
+- #3456 – A polymorphic property lists every subtype in its `oneOf`, including a subtype that is also the type of a property of another subtype, instead of depending on the order of the `@JsonSubTypes` declarations
 
 ## [2.10.1] - 2026-11-20
 
