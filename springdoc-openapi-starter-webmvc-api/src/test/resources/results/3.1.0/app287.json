@@ -1,0 +1,89 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/inherited-books": {
+      "get": {
+        "tags": [
+          "inherited-produces-controller"
+        ],
+        "operationId": "getBookV2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json;revision=2.0": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookV2"
+                }
+              },
+              "application/json;revision=1.0": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/implicit-books": {
+      "get": {
+        "tags": [
+          "implicit-produces-controller"
+        ],
+        "operationId": "getBookV2_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json;revision=2.0": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookV2"
+                }
+              },
+              "application/json;revision=1.0": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BookV2": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BookV1": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -23,8 +23,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springdoc.core.models.MethodAttributes;
+import org.springdoc.core.versions.MediaTypeVersionStrategy;
 
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -92,6 +95,33 @@ public class MethodAttributesTest {
         String[] resultConsumes = methodAttributes.getMethodConsumes();
 
         assertArrayEquals(expectedConsumes, resultConsumes);
+    }
+
+    @Test
+    void mediaTypeVersionKeepsNegatedClassProduces() throws Exception {
+        MediaTypeVersionStrategy strategy = new MediaTypeVersionStrategy(MediaType.ALL, "revision", null);
+        strategy.setVersion("1.0");
+        MethodAttributes methodAttributes = new MethodAttributes(APPLICATION_JSON, APPLICATION_XML,
+                null, null, null, strategy, Locale.ENGLISH);
+        String[] classProduces = { "!text/plain" };
+        methodAttributes.setClassProduces(classProduces);
+
+        methodAttributes.calculateConsumesProduces(VersionedHandler.class.getDeclaredMethod("handle"));
+
+        assertArrayEquals(classProduces, methodAttributes.getMethodProduces());
+    }
+
+    @Test
+    void mediaTypeVersionKeepsUnparseableDefaultProduces() throws Exception {
+        MediaTypeVersionStrategy strategy = new MediaTypeVersionStrategy(MediaType.APPLICATION_JSON, "revision", null);
+        strategy.setVersion("1.0");
+        String defaultProduces = "custom response";
+        MethodAttributes methodAttributes = new MethodAttributes(APPLICATION_JSON, defaultProduces,
+                null, null, null, strategy, Locale.ENGLISH);
+
+        methodAttributes.calculateConsumesProduces(VersionedHandler.class.getDeclaredMethod("handle"));
+
+        assertArrayEquals(new String[] { defaultProduces }, methodAttributes.getMethodProduces());
     }
 
     @Test
@@ -241,5 +271,11 @@ public class MethodAttributesTest {
         given(requestMapping.produces()).willReturn(produces);
         given(requestMapping.consumes()).willReturn(consumes);
         return requestMapping;
+    }
+
+    private static class VersionedHandler {
+        @GetMapping(version = "1.0")
+        public void handle() {
+        }
     }
 }
