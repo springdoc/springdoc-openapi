@@ -29,6 +29,7 @@ import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.AbstractCommonTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -89,6 +90,7 @@ class DecimalBoundsTest {
 		}
 	}
 
+	@SpringBootTest
 	@ContextConfiguration(classes = TestApplication.class)
 	abstract static class BoundsTests extends AbstractCommonTest {
 

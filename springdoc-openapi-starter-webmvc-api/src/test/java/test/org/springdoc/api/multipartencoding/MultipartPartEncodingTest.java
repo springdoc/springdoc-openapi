@@ -28,6 +28,7 @@ import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.AbstractCommonTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author 6londe
  */
+@SpringBootTest
 @ContextConfiguration(classes = MultipartPartEncodingTest.TestApplication.class)
 class MultipartPartEncodingTest extends AbstractCommonTest {
 
