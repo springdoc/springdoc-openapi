@@ -1,0 +1,148 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/conditions": {
+      "post": {
+        "tags": [
+          "condition-controller"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Condition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Condition"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Condition": {
+        "type": "object",
+        "properties": {
+          "inputProvider": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstE"
+              },
+              {
+                "$ref": "#/components/schemas/EqE"
+              },
+              {
+                "$ref": "#/components/schemas/MapE"
+              }
+            ]
+          }
+        }
+      },
+      "ConstE": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Expr"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "EqE": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Expr"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "left": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ConstE"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EqE"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MapE"
+                  }
+                ]
+              },
+              "right": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ConstE"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EqE"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MapE"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Expr": {
+        "discriminator": {
+          "propertyName": "type"
+        },
+        "properties": {
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "MapE": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Expr"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mapping": {
+                "$ref": "#/components/schemas/ConstE"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
