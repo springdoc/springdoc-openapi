@@ -21,6 +21,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -29,11 +30,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import tools.jackson.databind.JavaType;
+import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.jsontype.NamedType;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -73,6 +78,11 @@ public class PolymorphicModelConverter implements ModelConverter {
 	 * {@code @Schema(allOf)}.
 	 */
 	private static final ThreadLocal<Deque<Set<String>>> NARROWED_PROPERTIES = ThreadLocal.withInitial(ArrayDeque::new);
+
+	/**
+	 * For each resolution context, the schema name resolved for each class.
+	 */
+	private static final Map<ModelConverterContext, Map<Class<?>, String>> SCHEMA_NAMES = Collections.synchronizedMap(new WeakHashMap<>());
 
 	static {
 		PARENT_TYPES_TO_IGNORE.add("JsonSchema");
@@ -219,6 +229,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 					narrowedPropertiesStack.pop();
 				}
 				resolvedSchema = getResolvedSchema(javaType, resolvedSchema);
+				recordSchemaName(javaType, resolvedSchema, context);
 
 				if (resolvedSchema instanceof ComposedSchema composedSchema &&
 						composedSchema.getAllOf() != null &&
@@ -252,7 +263,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 	private Schema composePolymorphicSchema(AnnotatedType type, Schema schema, ModelConverterContext context) {
 		Map<String, Schema> schemas = context.getDefinedModels();
 		String ref = schema.get$ref();
-		List<Schema> composedSchemas = findComposedSchemas(ref, schemas.values());
+		List<Schema> composedSchemas = findComposedSchemas(ref, schemas.values(), findSubtypeSchemaNames(type, context));
 		if (composedSchemas.isEmpty()) {
 			return schema;
 		}
@@ -404,16 +415,14 @@ public class PolymorphicModelConverter implements ModelConverter {
 	/**
 	 * Find composed schemas recursively.
 	 *
-	 * @param ref     the reference of the schema
-	 * @param schemas the collection of schemas to search in
+	 * @param ref                the reference of the schema
+	 * @param schemas            the collection of schemas to search in
+	 * @param subtypeSchemaNames the schema names of the declared subtypes of the schema
 	 * @return the list of composed schemas
 	 */
-	private List<Schema> findComposedSchemas(String ref, Collection<Schema> schemas) {
+	private List<Schema> findComposedSchemas(String ref, Collection<Schema> schemas, Set<String> subtypeSchemaNames) {
 		List<Schema> composedSchemas = schemas.stream()
-				.filter(ComposedSchema.class::isInstance)
-				.map(ComposedSchema.class::cast)
-				.filter(s -> s.getAllOf() != null)
-				.filter(s -> s.getAllOf().stream().anyMatch(s2 -> ref.equals(s2.get$ref())))
+				.filter(s -> isAllOfChild(s, ref) || isSubtypeWithoutAllOf(s, subtypeSchemaNames))
 				.map(s -> new Schema().$ref(AnnotationsUtils.COMPONENTS_REF + s.getName()))
 				.toList();
 
@@ -421,10 +430,92 @@ public class PolymorphicModelConverter implements ModelConverter {
 
 		for (Schema childSchema : composedSchemas) {
 			String childSchemaRef = childSchema.get$ref();
-			resultSchemas.addAll(findComposedSchemas(childSchemaRef, schemas));
+			resultSchemas.addAll(findComposedSchemas(childSchemaRef, schemas, Collections.emptySet()));
 		}
 
 		return resultSchemas;
+	}
+
+	/**
+	 * Whether the schema is composed with an allOf that references the given schema.
+	 *
+	 * @param schema the schema
+	 * @param ref    the reference of the parent schema
+	 * @return the boolean
+	 */
+	private boolean isAllOfChild(Schema schema, String ref) {
+		return schema instanceof ComposedSchema composedSchema && composedSchema.getAllOf() != null
+				&& composedSchema.getAllOf().stream().anyMatch(s -> ref.equals(((Schema) s).get$ref()));
+	}
+
+	/**
+	 * Whether the schema is the one of a declared subtype, without its allOf yet. A subtype
+	 * that is also resolved on its own, for example as the type of a property of another
+	 * subtype, is temporarily registered without its allOf while its parent is resolved.
+	 *
+	 * @param schema             the schema
+	 * @param subtypeSchemaNames the schema names of the declared subtypes
+	 * @return the boolean
+	 */
+	private boolean isSubtypeWithoutAllOf(Schema schema, Set<String> subtypeSchemaNames) {
+		return schema.getAllOf() == null && subtypeSchemaNames.contains(schema.getName());
+	}
+
+	/**
+	 * Records the schema name resolved for the class within the context.
+	 *
+	 * @param javaType       the java type
+	 * @param resolvedSchema the resolved schema
+	 * @param context        the context
+	 */
+	private void recordSchemaName(JavaType javaType, Schema<?> resolvedSchema, ModelConverterContext context) {
+		if (resolvedSchema == null)
+			return;
+		String schemaName = resolvedSchema.getName();
+		String ref = resolvedSchema.get$ref();
+		if (ref != null && ref.startsWith(Components.COMPONENTS_SCHEMAS_REF))
+			schemaName = ref.substring(Components.COMPONENTS_SCHEMAS_REF.length());
+		if (StringUtils.isNotBlank(schemaName))
+			SCHEMA_NAMES.computeIfAbsent(context, c -> new ConcurrentHashMap<>()).put(javaType.getRawClass(), schemaName);
+	}
+
+	/**
+	 * Finds the schema names of the subtypes declared with {@code @JsonSubTypes} for the
+	 * type, at any depth, that are already resolved within the context.
+	 *
+	 * @param type    the type
+	 * @param context the context
+	 * @return the schema names
+	 */
+	private Set<String> findSubtypeSchemaNames(AnnotatedType type, ModelConverterContext context) {
+		Map<Class<?>, String> schemaNames = SCHEMA_NAMES.get(context);
+		if (schemaNames == null)
+			return Collections.emptySet();
+		Class<?> baseClass = springDocObjectMapper.jsonMapper().constructType(type.getType()).getRawClass();
+		SerializationContext serializationContext = springDocObjectMapper.jsonMapper()._serializationContext();
+		Set<Class<?>> visited = new HashSet<>();
+		Deque<Class<?>> toVisit = new ArrayDeque<>(List.of(baseClass));
+		Set<String> subtypeSchemaNames = new HashSet<>();
+		while (!toVisit.isEmpty()) {
+			Class<?> currentClass = toVisit.pop();
+			if (!visited.add(currentClass))
+				continue;
+			List<NamedType> subtypes = serializationContext.getAnnotationIntrospector()
+					.findSubtypes(serializationContext.getConfig(),
+							serializationContext.introspectBeanDescription(serializationContext.constructType(currentClass)).getClassInfo());
+			if (subtypes == null)
+				continue;
+			for (NamedType subtype : subtypes) {
+				Class<?> subtypeClass = subtype.getType();
+				if (subtypeClass != null && !subtypeClass.equals(baseClass) && baseClass.isAssignableFrom(subtypeClass)) {
+					String schemaName = schemaNames.get(subtypeClass);
+					if (schemaName != null)
+						subtypeSchemaNames.add(schemaName);
+					toVisit.push(subtypeClass);
+				}
+			}
+		}
+		return subtypeSchemaNames;
 	}
 
 	/**
