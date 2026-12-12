@@ -25,6 +25,8 @@ import test.org.springdoc.api.v31.AbstractKotlinSpringDocMVCTest
  * with its validation constraints applied as string constraints.
  *
  * @see <a href="https://github.com/springdoc/springdoc-openapi/issues/3459">#3459</a>
+ *
+ * @author Mattias-Sehlstedt
  */
 class SpringDocApp28Test : AbstractKotlinSpringDocMVCTest() {
 

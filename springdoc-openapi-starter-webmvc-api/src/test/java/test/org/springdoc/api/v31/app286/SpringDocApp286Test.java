@@ -26,6 +26,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * of the sealed interface.
  *
  * @see <a href="https://github.com/springdoc/springdoc-openapi/issues/3469">#3469</a>
+ *
+ * @author Ss0Mae
  */
 public class SpringDocApp286Test extends AbstractSpringDocTest {
 
