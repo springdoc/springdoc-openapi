@@ -195,6 +195,12 @@
 					<compilerPlugins>
 						<plugin>spring</plugin>
 					</compilerPlugins>
+					<!-- Emit Kotlin metadata for level 2.2 so the published jar stays
+					     usable from Kotlin 2.2 consumers (e.g. Spring Boot 4.0/4.1 apps),
+					     even though the compiler itself comes from the Spring Boot
+					     version managed here. See #3458. -->
+					<apiVersion>2.2</apiVersion>
+					<languageVersion>2.2</languageVersion>
 				</configuration>
 				<dependencies>
 					<dependency>
