@@ -18,15 +18,15 @@ package test.org.springdoc.api.decimalbounds;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.AbstractCommonTest;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.test.context.ContextConfiguration;
@@ -111,7 +111,7 @@ class DecimalBoundsTest {
 			String content = mockMvc.perform(get(Constants.DEFAULT_API_DOCS_URL)).andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
 			JsonNode document = JSON_MAPPER.readTree(content);
-			assertThat(document.required("openapi").asString()).isEqualTo(openApiVersion());
+			assertThat(document.required("openapi").asText()).isEqualTo(openApiVersion());
 			JsonNode schema = document.at("/paths/~1" + path + "/get/parameters/0/schema");
 			assertAll(
 					() -> assertThat(schema.required("minimum").decimalValue()).isEqualByComparingTo(minimum),
