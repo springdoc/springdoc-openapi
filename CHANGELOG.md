@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - #3469 – A property declared as `HttpStatusCode` is documented like one declared as `HttpStatus`, instead of an object schema that no value matches
 - #3451 – MCP tool calls send an array parameter as one query pair per element (or one comma-separated value with `explode=false`, and in headers and paths), and leave out the parameters set to `null`
 - #3465 – With media type API versioning, the version parameter is added to a response media type inherited from the controller or used by default, so each version keeps its own response schema
+- #3456 – A polymorphic property lists every subtype in its `oneOf`, including a subtype that is also the type of a property of another subtype, instead of depending on the order of the `@JsonSubTypes` declarations
 
 ## [3.2.1] - 2026-11-20
 
