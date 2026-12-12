@@ -120,6 +120,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.querydsl.binding.QuerydslBindingsFactory;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -160,6 +161,7 @@ public class SpringDocConfiguration {
 				.replaceWithSchema(ArrayNode.class, new ArraySchema().items(new Schema<>()))
 				.replaceWithSchema(StringNode.class, new StringSchema())
 				.replaceWithClass(Charset.class, String.class)
+				.replaceWithClass(HttpStatusCode.class, HttpStatus.class)
 				.addResponseWrapperToIgnore(DeferredResult.class)
 				.addResponseWrapperToIgnore(Future.class)
 				.addResponseWrapperToIgnore(WebAsyncTask.class);
