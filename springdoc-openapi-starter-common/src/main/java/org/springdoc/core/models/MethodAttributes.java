@@ -511,15 +511,12 @@ public class MethodAttributes {
 	private void setHeaders(String[] headers) {
 		if (ArrayUtils.isNotEmpty(headers))
 			for (String header : headers) {
-				if (!header.contains("!=")) {
-					String[] keyValueHeader = header.split("=");
-					String headerValue = keyValueHeader.length > 1 ? keyValueHeader[1] : "";
-					this.headers.put(keyValueHeader[0], headerValue);
-				}
-				else {
-					String[] keyValueHeader = header.split("!=");
-					this.headers.putIfAbsent(keyValueHeader[0], StringUtils.EMPTY);
-				}
+				String[] parts = header.split("=", 2);
+				String name = parts[0];
+				if (parts.length == 2 && name.endsWith("!"))
+					this.headers.putIfAbsent(name.substring(0, name.length() - 1), StringUtils.EMPTY);
+				else
+					this.headers.put(name, parts.length == 2 ? parts[1] : StringUtils.EMPTY);
 			}
 
 		if (springDocVersionStrategy instanceof HeaderVersionStrategy headerVersionStrategy
