@@ -426,17 +426,12 @@ public class MethodAttributes {
 	private void setHeaders(String[] headers) {
 		if (ArrayUtils.isNotEmpty(headers))
 			for (String header : headers) {
-				int neqIdx = header.indexOf("!=");
-				if (neqIdx < 0) {
-					int eqIdx = header.indexOf('=');
-					String key = eqIdx >= 0 ? header.substring(0, eqIdx) : header;
-					String headerValue = eqIdx >= 0 ? header.substring(eqIdx + 1) : "";
-					this.headers.put(key, headerValue);
-				}
-				else {
-					String key = header.substring(0, neqIdx);
-					this.headers.putIfAbsent(key, StringUtils.EMPTY);
-				}
+				String[] parts = header.split("=", 2);
+				String name = parts[0];
+				if (parts.length == 2 && name.endsWith("!"))
+					this.headers.putIfAbsent(name.substring(0, name.length() - 1), StringUtils.EMPTY);
+				else
+					this.headers.put(name, parts.length == 2 ? parts[1] : StringUtils.EMPTY);
 			}
 	}
 
