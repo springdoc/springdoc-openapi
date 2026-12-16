@@ -18,6 +18,9 @@ package org.springdoc.core.customizers
 
 import com.fasterxml.jackson.databind.JavaType
 import org.springdoc.core.providers.ObjectMapperProvider
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.memberProperties
 
 /**
@@ -27,20 +30,41 @@ import kotlin.reflect.full.memberProperties
  * See: https://github.com/springdoc/springdoc-openapi/issues/906
  *
  * @author Jeffrey Blayney
+ * @author Donghyuk Kang
  * @see AbstractNullablePropertyCustomizer
  */
 class KotlinNullablePropertyCustomizer(
 	objectMapperProvider: ObjectMapperProvider
 ) : AbstractNullablePropertyCustomizer(objectMapperProvider) {
 
-	override fun findNullableProperties(javaType: JavaType): Set<String> {
+	override fun findNullableProperties(javaType: JavaType): Set<String> =
+		findProperties(javaType) { it.isMarkedNullable }
+
+	override fun findNullableElementProperties(javaType: JavaType): Set<String> =
+		findProperties(javaType) { hasNullableElement(it) }
+
+	/**
+	 * Whether the type is a collection, array or map whose elements (or values) are marked
+	 * nullable, e.g. `List<String?>` or `Map<String, Int?>`.
+	 */
+	private fun hasNullableElement(type: KType): Boolean {
+		val classifier = type.classifier as? KClass<*> ?: return false
+		val elementIndex = when {
+			classifier.isSubclassOf(Map::class) -> 1
+			classifier.isSubclassOf(Iterable::class) || classifier.java.isArray -> 0
+			else -> return false
+		}
+		return type.arguments.getOrNull(elementIndex)?.type?.isMarkedNullable == true
+	}
+
+	private fun findProperties(javaType: JavaType, predicate: (KType) -> Boolean): Set<String> {
 		val kotlinClass = try {
 			javaType.rawClass.kotlin
 		} catch (_: Throwable) {
 			return emptySet()
 		}
 		val nullableKotlinNames = kotlinClass.memberProperties
-			.filter { it.returnType.isMarkedNullable }
+			.filter { predicate(it.returnType) }
 			.mapTo(LinkedHashSet()) { it.name }
 		if (nullableKotlinNames.isEmpty())
 			return nullableKotlinNames
