@@ -49,6 +49,7 @@ import org.springdoc.core.providers.ObjectMapperProvider;
  * @author Jeffrey Blayney
  * @author Mattias-Sehlstedt
  * @author bnasslahsen
+ * @author Donghyuk Kang
  */
 public abstract class AbstractNullablePropertyCustomizer implements ModelConverter {
 
@@ -88,11 +89,17 @@ public abstract class AbstractNullablePropertyCustomizer implements ModelConvert
 			return resolvedSchema;
 
 		Set<String> nullableProperties = findNullableProperties(javaType);
-		if (nullableProperties.isEmpty())
+		Set<String> nullableElementProperties = findNullableElementProperties(javaType);
+		if (nullableProperties.isEmpty() && nullableElementProperties.isEmpty())
 			return resolvedSchema;
 
 		SpecVersion specVersion = targetSchema.getSpecVersion() != null ? targetSchema.getSpecVersion() : SpecVersion.V30;
 		Map<String, Schema> properties = targetSchema.getProperties();
+		for (String propertyName : nullableElementProperties) {
+			Schema<?> property = properties.get(propertyName);
+			if (property != null)
+				markElementNullable(property, specVersion);
+		}
 		Map<String, Schema<?>> replacements = new LinkedHashMap<>();
 		for (String propertyName : nullableProperties) {
 			Schema<?> property = properties.get(propertyName);
@@ -115,6 +122,40 @@ public abstract class AbstractNullablePropertyCustomizer implements ModelConvert
 	 * @return the names of the nullable properties, possibly empty
 	 */
 	protected abstract Set<String> findNullableProperties(JavaType javaType);
+
+	/**
+	 * Finds the names of the collection, array or map properties of the model whose elements
+	 * (or map values) are nullable. Returns an empty set by default.
+	 *
+	 * @param javaType the java type of the model
+	 * @return the names of the properties with nullable elements, possibly empty
+	 */
+	protected Set<String> findNullableElementProperties(JavaType javaType) {
+		return Set.of();
+	}
+
+	/**
+	 * Marks the items of an array property, or the values of a map property, as nullable.
+	 *
+	 * @param property    the property
+	 * @param specVersion the spec version
+	 */
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private void markElementNullable(Schema property, SpecVersion specVersion) {
+		Schema<?> items = property.getItems();
+		if (items != null) {
+			if (items.get$ref() != null)
+				property.setItems(wrapRefNullable(items, specVersion));
+			else
+				markNullable(items, specVersion);
+		}
+		else if (property.getAdditionalProperties() instanceof Schema<?> values) {
+			if (values.get$ref() != null)
+				property.setAdditionalProperties(wrapRefNullable(values, specVersion));
+			else
+				markNullable(values, specVersion);
+		}
+	}
 
 	/**
 	 * Gets object mapper provider.
