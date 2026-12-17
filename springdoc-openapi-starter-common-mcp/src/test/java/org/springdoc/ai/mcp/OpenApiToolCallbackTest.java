@@ -22,6 +22,7 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -33,6 +34,8 @@ import io.swagger.v3.oas.models.PathItem.HttpMethod;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -49,6 +52,25 @@ class OpenApiToolCallbackTest {
 	 * The object mapper.
 	 */
 	private final ObjectMapper objectMapper = new ObjectMapper();
+
+	/**
+	 * Generated tool names must be stable across JVM locales.
+	 */
+	@Test
+	@ResourceLock(Resources.LOCALE)
+	void testToolNameWithTurkishDefaultLocale() {
+		Locale previous = Locale.getDefault();
+		try {
+			Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+			Operation operation = new Operation().operationId("getInvoiceById");
+			OpenApiToolCallback callback = new OpenApiToolCallback("/invoices/{id}", HttpMethod.GET, operation, null,
+					"http://localhost:8080");
+			assertThat(callback.getToolDefinition().name()).isEqualTo("get_invoice_by_id");
+		}
+		finally {
+			Locale.setDefault(previous);
+		}
+	}
 
 	/**
 	 * Builds a callback for {@code GET /users/{id}} with a declared path parameter.
