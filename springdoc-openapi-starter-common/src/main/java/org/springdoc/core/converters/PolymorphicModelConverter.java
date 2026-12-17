@@ -34,6 +34,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.fasterxml.jackson.annotation.JsonView;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.SerializationConfig;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
@@ -58,6 +59,7 @@ import static java.util.stream.Collectors.toMap;
  * The type Polymorphic model converter.
  *
  * @author bnasslahsen
+ * @author DongKey777
  */
 public class PolymorphicModelConverter implements ModelConverter {
 
@@ -79,9 +81,9 @@ public class PolymorphicModelConverter implements ModelConverter {
 	private static final ThreadLocal<Deque<Set<String>>> NARROWED_PROPERTIES = ThreadLocal.withInitial(ArrayDeque::new);
 
 	/**
-	 * For each resolution context, the schema name resolved for each class.
+	 * For each resolution context, the schema name resolved for each class and JSON view.
 	 */
-	private static final Map<ModelConverterContext, Map<Class<?>, String>> SCHEMA_NAMES = Collections.synchronizedMap(new WeakHashMap<>());
+	private static final Map<ModelConverterContext, Map<SchemaKey, String>> SCHEMA_NAMES = Collections.synchronizedMap(new WeakHashMap<>());
 
 	static {
 		PARENT_TYPES_TO_IGNORE.add("JsonSchema");
@@ -224,7 +226,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 					narrowedPropertiesStack.pop();
 				}
 				resolvedSchema = getResolvedSchema(javaType, resolvedSchema);
-				recordSchemaName(javaType, resolvedSchema, context);
+				recordSchemaName(new SchemaKey(javaType.getRawClass(), type.getJsonViewAnnotation()), resolvedSchema, context);
 
                 if (resolvedSchema instanceof ComposedSchema composedSchema &&
                         composedSchema.getAllOf() != null &&
@@ -458,13 +460,13 @@ public class PolymorphicModelConverter implements ModelConverter {
 	}
 
 	/**
-	 * Records the schema name resolved for the class within the context.
+	 * Records the schema name resolved for the class and JSON view within the context.
 	 *
-	 * @param javaType       the java type
+	 * @param key            the class and JSON view
 	 * @param resolvedSchema the resolved schema
 	 * @param context        the context
 	 */
-	private void recordSchemaName(JavaType javaType, Schema<?> resolvedSchema, ModelConverterContext context) {
+	private void recordSchemaName(SchemaKey key, Schema<?> resolvedSchema, ModelConverterContext context) {
 		if (resolvedSchema == null)
 			return;
 		String schemaName = resolvedSchema.getName();
@@ -472,7 +474,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 		if (ref != null && ref.startsWith(Components.COMPONENTS_SCHEMAS_REF))
 			schemaName = ref.substring(Components.COMPONENTS_SCHEMAS_REF.length());
 		if (StringUtils.isNotBlank(schemaName))
-			SCHEMA_NAMES.computeIfAbsent(context, c -> new ConcurrentHashMap<>()).put(javaType.getRawClass(), schemaName);
+			SCHEMA_NAMES.computeIfAbsent(context, c -> new ConcurrentHashMap<>()).put(key, schemaName);
 	}
 
 	/**
@@ -484,7 +486,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 	 * @return the schema names
 	 */
 	private Set<String> findSubtypeSchemaNames(AnnotatedType type, ModelConverterContext context) {
-		Map<Class<?>, String> schemaNames = SCHEMA_NAMES.get(context);
+		Map<SchemaKey, String> schemaNames = SCHEMA_NAMES.get(context);
 		if (schemaNames == null)
 			return Collections.emptySet();
 		Class<?> baseClass = springDocObjectMapper.jsonMapper().constructType(type.getType()).getRawClass();
@@ -503,7 +505,7 @@ public class PolymorphicModelConverter implements ModelConverter {
 			for (NamedType subtype : subtypes) {
 				Class<?> subtypeClass = subtype.getType();
 				if (subtypeClass != null && !subtypeClass.equals(baseClass) && baseClass.isAssignableFrom(subtypeClass)) {
-					String schemaName = schemaNames.get(subtypeClass);
+					String schemaName = schemaNames.get(new SchemaKey(subtypeClass, type.getJsonViewAnnotation()));
 					if (schemaName != null)
 						subtypeSchemaNames.add(schemaName);
 					toVisit.push(subtypeClass);
@@ -549,6 +551,9 @@ public class PolymorphicModelConverter implements ModelConverter {
 		return forSerializationProps.keySet().stream()
 				.map(key -> new BeanPropertyBiDefinition(forSerializationProps.get(key), forDeserializationProps.get(key)))
 				.toList();
+	}
+
+	private record SchemaKey(Class<?> type, JsonView jsonView) {
 	}
 
 	/**
