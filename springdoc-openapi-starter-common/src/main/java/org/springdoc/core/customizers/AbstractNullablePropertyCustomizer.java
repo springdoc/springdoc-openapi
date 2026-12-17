@@ -49,6 +49,7 @@ import org.springdoc.core.providers.ObjectMapperProvider;
  * @author Jeffrey Blayney
  * @author Mattias-Sehlstedt
  * @author bnasslahsen
+ * @author Donghyuk Kang
  */
 public abstract class AbstractNullablePropertyCustomizer implements ModelConverter {
 
@@ -190,6 +191,23 @@ public abstract class AbstractNullablePropertyCustomizer implements ModelConvert
 		}
 		else
 			property.setNullable(true);
+		addNullToEnum(property);
+	}
+
+	/**
+	 * Adds {@code null} to the enum values of a nullable property, since a value outside
+	 * the enum is rejected even when the type allows null.
+	 *
+	 * @param property the property
+	 */
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private void addNullToEnum(Schema property) {
+		List<?> values = property.getEnum();
+		if (values != null && !values.isEmpty() && !values.contains(null)) {
+			List<Object> withNull = new ArrayList<>(values);
+			withNull.add(null);
+			property.setEnum(withNull);
+		}
 	}
 
 	/**
