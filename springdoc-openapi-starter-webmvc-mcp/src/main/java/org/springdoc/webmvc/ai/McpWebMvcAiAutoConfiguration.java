@@ -71,7 +71,9 @@ public class McpWebMvcAiAutoConfiguration {
 
 	/**
 	 * Creates the {@link McpToolDescriptionCustomizer} bean that scans WebMvc handler
-	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription} annotations.
+	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription},
+	 * {@link org.springdoc.ai.annotations.McpToolAnnotations}, and
+	 * {@link org.springdoc.ai.annotations.McpIgnore} annotations.
 	 * @param requestMappingHandlerMapping the WebMvc request mapping handler mapping
 	 * @return the MCP tool description customizer
 	 */
@@ -82,7 +84,8 @@ public class McpWebMvcAiAutoConfiguration {
 		var handlerMethods = requestMappingHandlerMapping.getHandlerMethods().values();
 		return new McpToolDescriptionCustomizer(
 				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethods),
-				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods));
+				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods),
+				McpToolDescriptionCustomizer.buildToolAnnotationsMap(handlerMethods));
 	}
 
 	/**

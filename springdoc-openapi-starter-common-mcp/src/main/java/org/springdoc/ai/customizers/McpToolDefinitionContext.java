@@ -16,10 +16,13 @@
 
 package org.springdoc.ai.customizers;
 
+import io.modelcontextprotocol.spec.McpSchema;
+
 /**
  * Mutable context object that holds the tool definition metadata (name, description,
- * input schema) during the customizer chain. Customizers can modify these values before
- * the final {@link org.springframework.ai.tool.definition.ToolDefinition} is built.
+ * input schema, and optional MCP tool annotations) during the customizer chain.
+ * Customizers can modify these values before the final
+ * {@link org.springframework.ai.tool.definition.ToolDefinition} is built.
  *
  * <p>
  * In addition to renaming or rewriting tools, a customizer can:
@@ -29,6 +32,10 @@ package org.springdoc.ai.customizers;
  * <li>Set {@link #setSafeEndpoint(Boolean) safeEndpoint} to override the
  * safe/mutating classification for this specific endpoint, taking precedence over the
  * global {@code springdoc.ai.mcp.guardrails.safe-methods} configuration.</li>
+ * <li>Set {@link #setAnnotations(McpSchema.ToolAnnotations) annotations} to attach MCP
+ * {@link McpSchema.ToolAnnotations} hints (such as {@code readOnlyHint},
+ * {@code destructiveHint}, {@code idempotentHint}, {@code openWorldHint}, and
+ * {@code title}) to the registered MCP tool.</li>
  * </ul>
  *
  * @author bnasslahsen
@@ -61,6 +68,12 @@ public class McpToolDefinitionContext {
 	 * configuration.
 	 */
 	private Boolean safeEndpoint = null;
+
+	/**
+	 * Optional MCP tool annotation hints attached when registering the tool with an MCP
+	 * server.
+	 */
+	private McpSchema.ToolAnnotations annotations;
 
 	/**
 	 * Constructs a new McpToolDefinitionContext.
@@ -154,6 +167,23 @@ public class McpToolDefinitionContext {
 	 */
 	public void setSafeEndpoint(Boolean safeEndpoint) {
 		this.safeEndpoint = safeEndpoint;
+	}
+
+	/**
+	 * Returns the MCP tool annotation hints configured for this endpoint, or {@code null}
+	 * if none have been set.
+	 * @return the MCP tool annotations, or {@code null}
+	 */
+	public McpSchema.ToolAnnotations getAnnotations() {
+		return annotations;
+	}
+
+	/**
+	 * Sets the MCP tool annotation hints for this endpoint.
+	 * @param annotations the MCP tool annotations, or {@code null} to clear them
+	 */
+	public void setAnnotations(McpSchema.ToolAnnotations annotations) {
+		this.annotations = annotations;
 	}
 
 }

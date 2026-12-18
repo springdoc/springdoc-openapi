@@ -194,6 +194,7 @@ The `McpToolDefinitionContext` passed to each customizer exposes:
 | `getInputSchema()` / `setInputSchema(String)` | The JSON Schema string for tool input. |
 | `isExclude()` / `setExclude(boolean)` | Set to `true` to drop this endpoint from the MCP tool list entirely. Preferred over returning `null`. |
 | `getSafeEndpoint()` / `setSafeEndpoint(Boolean)` | Override the safe/mutating classification for this endpoint. `true` = safe, `false` = mutating, `null` = use global `safe-methods` config (default). |
+| `getAnnotations()` / `setAnnotations(McpSchema.ToolAnnotations)` | Attach MCP `ToolAnnotations` hints (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) to the registered MCP tool. |
 
 **Excluding endpoints** via `context.setExclude(true)`:
 
@@ -253,12 +254,35 @@ public Order getOrderById(@PathVariable String id) { ... }
 
 The built-in `McpToolDescriptionCustomizer` reads these annotations and runs at `Ordered.HIGHEST_PRECEDENCE`, so user-registered `McpToolCustomizer` beans can further modify the annotation-provided values.
 
+### @McpToolAnnotations Annotation
+
+Place `@McpToolAnnotations` on a controller method to declare MCP `ToolAnnotations` hints for the generated MCP tool. These hints are propagated to `McpSchema.Tool#annotations()` when registering tools with `McpSyncServer` or `McpStatelessSyncServer`.
+
+```java
+@GetMapping("/orders")
+@Operation(summary = "List all orders", operationId = "listOrders")
+@McpToolAnnotations(title = "List Orders", readOnlyHint = true, destructiveHint = false,
+        idempotentHint = true, openWorldHint = false)
+public List<Order> listOrders() { ... }
+```
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `title` | `""` | Optional human-readable title for the tool. |
+| `readOnlyHint` | `false` | Hint that the tool does not modify its environment. |
+| `destructiveHint` | `true` | Hint that the tool may perform destructive updates (meaningful when `readOnlyHint` is `false`). |
+| `idempotentHint` | `false` | Hint that repeated calls with the same arguments have no additional effect. |
+| `openWorldHint` | `true` | Hint that the tool may interact with an open world of external entities. |
+
+Tool annotations can also be set or overridden programmatically inside any `McpToolCustomizer` bean via `context.setAnnotations(McpSchema.ToolAnnotations)`.
+
 ### Summary of Extension Points
 
 | Extension Point | Type | Purpose |
 |-----------------|------|---------|
-| `McpToolCustomizer` | `@FunctionalInterface` | Customize tool name, description, or schema; set `context.setExclude(true)` to exclude; set `context.setSafeEndpoint(Boolean)` to override safe/mutating classification. |
+| `McpToolCustomizer` | `@FunctionalInterface` | Customize tool name, description, schema, or `McpSchema.ToolAnnotations`; set `context.setExclude(true)` to exclude; set `context.setSafeEndpoint(Boolean)` to override safe/mutating classification. |
 | `@McpToolDescription` | Annotation | Provide AI-optimized descriptions directly on controller methods. |
+| `@McpToolAnnotations` | Annotation | Declare MCP `ToolAnnotations` hints directly on controller methods. |
 | `McpDashboardToolSource` | Interface | Provide custom tool discovery and execution sources for the dashboard. |
 
 ## Tool Grouping
@@ -397,7 +421,7 @@ The core module contains all shared logic:
 | `org.springdoc.ai.properties` | `SpringDocAiProperties` configuration properties (`springdoc.ai.mcp.*`). |
 | `org.springdoc.ai.mcp` | OpenAPI-to-MCP conversion: `OpenApiMcpToolCallbackProvider`, `OpenApiToolCallback`, `OpenApiSchemaConverter`. |
 | `org.springdoc.ai.customizers` | Extension interfaces: `McpToolCustomizer`, `McpToolDescriptionCustomizer`, `McpToolDefinitionContext`. |
-| `org.springdoc.ai.annotations` | `@McpToolDescription` annotation. |
+| `org.springdoc.ai.annotations` | `@McpToolDescription`, `@McpToolAnnotations`, and `@McpIgnore` annotations. |
 | `org.springdoc.ai.dashboard` | Dashboard REST controller, tool sources (`ToolCallbackDashboardToolSource`, `McpSyncServerDashboardToolSource`), and DTOs. |
 | `org.springdoc.ai.environment` | `SpringDocAiEnvironmentPostProcessor` — forces `springdoc.pre-loading-enabled=true`. |
 

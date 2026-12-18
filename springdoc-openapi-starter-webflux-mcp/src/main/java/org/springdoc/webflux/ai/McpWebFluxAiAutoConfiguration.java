@@ -105,7 +105,9 @@ public class McpWebFluxAiAutoConfiguration {
 
 	/**
 	 * Creates the {@link McpToolDescriptionCustomizer} bean that scans WebFlux handler
-	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription} annotations.
+	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription},
+	 * {@link org.springdoc.ai.annotations.McpToolAnnotations}, and
+	 * {@link org.springdoc.ai.annotations.McpIgnore} annotations.
 	 * @param requestMappingHandlerMapping the WebFlux request mapping handler mapping
 	 * @return the MCP tool description customizer
 	 */
@@ -116,7 +118,8 @@ public class McpWebFluxAiAutoConfiguration {
 		var handlerMethods = requestMappingHandlerMapping.getHandlerMethods().values();
 		return new McpToolDescriptionCustomizer(
 				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethods),
-				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods));
+				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods),
+				McpToolDescriptionCustomizer.buildToolAnnotationsMap(handlerMethods));
 	}
 
 	/**
