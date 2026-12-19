@@ -430,7 +430,9 @@ public class GenericParameterService {
 		if (methodParameter instanceof DelegatingMethodParameter delegatingMethodParameter
 				&& delegatingMethodParameter.getField() != null) {
 			AnnotatedType annotated = delegatingMethodParameter.getField().getAnnotatedType();
-			Type type = GenericTypeResolver.resolveType(annotated.getType(), methodParameter.getContainingClass());
+			Type type = delegatingMethodParameter.getResolvedType();
+			if (type == null)
+				type = GenericTypeResolver.resolveType(annotated.getType(), methodParameter.getContainingClass());
 			return new TypeAndTypeAnnotations(type, Arrays.asList(annotationsFromAnnotatedType(annotated)));
 		}
 

@@ -17,6 +17,7 @@
 package org.springdoc.core.extractor;
 
 import java.lang.reflect.Method;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -27,6 +28,7 @@ import org.springdoc.core.utils.SchemaUtils;
 import org.springframework.core.MethodParameter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Tests for {@link MethodParameterPojoExtractor}.
@@ -62,6 +64,51 @@ class MethodParameterPojoExtractorTest {
 					.extracting(MethodParameter::getMethod)
 					.extracting(Method::getName)
 					.containsOnlyOnce("getEmail", "getFirstName", "getLastName");
+		}
+
+		/**
+		 * If the type is parameterized then the fields declared as a type variable should get the bound type.
+		 */
+		@Test
+		void ifTypeIsParameterizedShouldGetTypeVariableFieldsWithBoundType() throws NoSuchMethodException {
+			Method method = getClass().getDeclaredMethod("parameterized", Range.class, Cursor.class);
+			Stream<MethodParameter> range = methodParameterPojoExtractor.extractFrom(method.getGenericParameterTypes()[0]);
+			assertThat(range)
+					.extracting(MethodParameter::getParameterName, MethodParameter::getParameterType)
+					.containsExactly(tuple("from", LocalDate.class), tuple("to", LocalDate.class));
+
+			Stream<MethodParameter> cursor = methodParameterPojoExtractor.extractFrom(method.getGenericParameterTypes()[1]);
+			assertThat(cursor)
+					.extracting(MethodParameter::getParameterName, MethodParameter::getParameterType)
+					.containsExactly(tuple("after.id", Long.class), tuple("after.name", String.class), tuple("limit", Integer.class));
+		}
+
+		private void parameterized(Range<LocalDate> range, Cursor<Foo> cursor) {
+		}
+
+		/**
+		 * The type Range.
+		 *
+		 * @param <T> the type of the bounds
+		 */
+		public record Range<T>(T from, T to) {
+		}
+
+		/**
+		 * The type Cursor.
+		 *
+		 * @param <T> the type of the cursor
+		 */
+		public record Cursor<T>(T after, Integer limit) {
+		}
+
+		/**
+		 * The type Foo.
+		 *
+		 * @param id the id
+		 * @param name the name
+		 */
+		public record Foo(Long id, String name) {
 		}
 
 		/**
