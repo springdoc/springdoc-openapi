@@ -95,6 +95,25 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "child.firstName",
+            "in": "query",
+            "description": "Returns the first name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "child.maxNumber",
+            "in": "query",
+            "description": "Returns the max number",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
