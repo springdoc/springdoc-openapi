@@ -21,9 +21,11 @@ import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.nio.charset.Charset;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -38,6 +40,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +64,8 @@ import org.springdoc.core.utils.SchemaUtils;
 
 import org.springframework.core.GenericTypeResolver;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.ResolvableType;
+import org.springframework.lang.Nullable;
 
 import static org.springdoc.core.utils.Constants.DOT;
 
@@ -134,7 +139,22 @@ public class MethodParameterPojoExtractor {
 	 * @return the stream
 	 */
 	Stream<MethodParameter> extractFrom(Class<?> clazz) {
-		return extractFrom(clazz, "", true);
+		return extractFrom(clazz, "", true, null);
+	}
+
+	/**
+	 * Extract from stream. The fields of the type that are declared as a type variable are resolved
+	 * against the type arguments, at any depth of the class hierarchy of the type.
+	 *
+	 * @param type the parameterized type of the parameter object
+	 * @return the stream
+	 */
+	Stream<MethodParameter> extractFrom(Type type) {
+		ResolvableType ownerType = ResolvableType.forType(type);
+		Class<?> clazz = ownerType.resolve();
+		if (clazz == null)
+			return Stream.empty();
+		return extractFrom(clazz, "", true, ownerType.hasUnresolvableGenerics() ? null : ownerType);
 	}
 
 	/**
@@ -143,9 +163,10 @@ public class MethodParameterPojoExtractor {
 	 * @param clazz           the clazz
 	 * @param fieldNamePrefix the field name prefix
 	 * @param parentRequired  whether the field that hold the class currently being inspected was required or optional
+	 * @param ownerType       the parameterized type of the class currently being inspected, or {@code null} when it is not parameterized
 	 * @return the stream
 	 */
-	private Stream<MethodParameter> extractFrom(Class<?> clazz, String fieldNamePrefix, boolean parentRequired) {
+	private Stream<MethodParameter> extractFrom(Class<?> clazz, String fieldNamePrefix, boolean parentRequired, @Nullable ResolvableType ownerType) {
 		Map<String, PropertyDescriptor> propertyDescriptorMap;
 		try {
 			propertyDescriptorMap = Arrays.stream(Introspector.getBeanInfo(clazz).getPropertyDescriptors())
@@ -157,7 +178,7 @@ public class MethodParameterPojoExtractor {
 		Map<String, PropertyDescriptor> finalPropertyDescriptorMap = propertyDescriptorMap;
 		return allFieldsOf(clazz).stream()
 				.filter(field -> !field.getType().equals(clazz))
-				.flatMap(f -> fromGetterOfField(clazz, f, fieldNamePrefix, parentRequired, finalPropertyDescriptorMap))
+				.flatMap(f -> fromGetterOfField(clazz, f, fieldNamePrefix, parentRequired, finalPropertyDescriptorMap, ownerType))
 				.filter(Objects::nonNull);
 	}
 
@@ -168,16 +189,18 @@ public class MethodParameterPojoExtractor {
 	 * @param field           the field
 	 * @param fieldNamePrefix the field name prefix
 	 * @param parentRequired  whether the field that holds the class currently being examined was required or optional
+	 * @param ownerType       the parameterized type of the class currently being examined, or {@code null} when it is not parameterized
 	 * @return the stream
 	 */
-	private Stream<MethodParameter> fromGetterOfField(Class<?> paramClass, Field field, String fieldNamePrefix, boolean parentRequired, Map<String, PropertyDescriptor> propertyDescriptorMap) {
-		Class<?> type = extractType(paramClass, field);
+	private Stream<MethodParameter> fromGetterOfField(Class<?> paramClass, Field field, String fieldNamePrefix, boolean parentRequired, Map<String, PropertyDescriptor> propertyDescriptorMap, @Nullable ResolvableType ownerType) {
+		Type boundType = boundType(field, ownerType);
+		Class<?> type = boundType != null ? ResolvableType.forType(boundType).resolve() : extractType(paramClass, field);
 
 		if (Objects.isNull(type))
 			return Stream.empty();
 
 		if (isSimpleType(type))
-			return fromSimpleClass(paramClass, field, fieldNamePrefix, parentRequired, propertyDescriptorMap);
+			return fromSimpleClass(paramClass, field, fieldNamePrefix, parentRequired, propertyDescriptorMap, boundType);
 		else {
 			Parameter parameter = field.getAnnotation(Parameter.class);
 			Schema schema = field.getAnnotation(Schema.class);
@@ -187,8 +210,32 @@ public class MethodParameterPojoExtractor {
 			}
 			String prefix = fieldNamePrefix + resolveName(parameter, schema).orElse(field.getName()) + DOT;
 			boolean fieldRequired = this.schemaUtils.fieldRequired(field, schema, parameter);
-			return extractFrom(type, prefix, parentRequired && fieldRequired);
+			return extractFrom(type, prefix, parentRequired && fieldRequired, boundType != null ? ResolvableType.forType(boundType) : null);
 		}
+	}
+
+	/**
+	 * The type bound to the type variable the field is declared with, or {@code null} when the field is not
+	 * declared as a type variable, or when the class that declares it is not declared with a parameterized type.
+	 *
+	 * @param field     the field
+	 * @param ownerType the parameterized type of the class currently being examined
+	 * @return the bound type, or {@code null}
+	 */
+	@Nullable
+	private static Type boundType(Field field, @Nullable ResolvableType ownerType) {
+		if (ownerType == null || !(field.getGenericType() instanceof TypeVariable<?>)
+			|| !(ownerType.as(field.getDeclaringClass()).getType() instanceof ParameterizedType declaringType))
+			return null;
+		TypeVariable<?>[] typeParameters = field.getDeclaringClass().getTypeParameters();
+		Type[] typeArguments = declaringType.getActualTypeArguments();
+		Map<TypeVariable, Type> typeVariableMap = new HashMap<>();
+		for (int i = 0; i < typeParameters.length; i++)
+			typeVariableMap.put(typeParameters[i], typeArguments[i]);
+		Type boundType = GenericTypeResolver.resolveType(field.getGenericType(), typeVariableMap);
+		if (boundType instanceof WildcardType)
+			return null;
+		return boundType;
 	}
 
 	private static Optional<String> resolveName(Parameter parameter, Schema schema) {
@@ -242,9 +289,10 @@ public class MethodParameterPojoExtractor {
 	 * @param paramClass      the param class
 	 * @param field           the field
 	 * @param fieldNamePrefix the field name prefix
+	 * @param boundType       the type bound to the type variable the field is declared with, or {@code null}
 	 * @return the stream
 	 */
-	private Stream<MethodParameter> fromSimpleClass(Class<?> paramClass, Field field, String fieldNamePrefix, boolean parentRequired, Map<String, PropertyDescriptor> propertyDescriptorMap) {
+	private Stream<MethodParameter> fromSimpleClass(Class<?> paramClass, Field field, String fieldNamePrefix, boolean parentRequired, Map<String, PropertyDescriptor> propertyDescriptorMap, @Nullable Type boundType) {
 		Annotation[] fieldAnnotations = field.getDeclaredAnnotations();
 		Parameter parameter = field.getAnnotation(Parameter.class);
 		Schema schema = field.getAnnotation(Schema.class);
@@ -257,7 +305,7 @@ public class MethodParameterPojoExtractor {
 					.map(RecordComponent::getAccessor)
 					.map(method -> new MethodParameter(method, -1))
 					.map(methodParameter -> DelegatingMethodParameter.changeContainingClass(methodParameter, paramClass))
-					.map(param -> new DelegatingMethodParameter(param, fieldNamePrefix + field.getName(), fieldAnnotations, param.getMethodAnnotations(), true, field, !paramRequired));
+					.map(param -> new DelegatingMethodParameter(param, fieldNamePrefix + field.getName(), fieldAnnotations, param.getMethodAnnotations(), true, field, !paramRequired, boundType));
 		}
 		else {
 			PropertyDescriptor pd = propertyDescriptorMap.get(field.getName());
@@ -265,7 +313,7 @@ public class MethodParameterPojoExtractor {
 				return Stream.of();
 			MethodParameter methodParameter = new MethodParameter(pd.getReadMethod(), -1);
 			methodParameter = DelegatingMethodParameter.changeContainingClass(methodParameter, paramClass);
-			return Stream.of(new DelegatingMethodParameter(methodParameter, fieldNamePrefix + field.getName(), fieldAnnotations, methodParameter.getMethodAnnotations(), true, field, !paramRequired));
+			return Stream.of(new DelegatingMethodParameter(methodParameter, fieldNamePrefix + field.getName(), fieldAnnotations, methodParameter.getMethodAnnotations(), true, field, !paramRequired, boundType));
 		}
 	}
 

@@ -89,6 +89,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "child.firstName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "child.maxNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {

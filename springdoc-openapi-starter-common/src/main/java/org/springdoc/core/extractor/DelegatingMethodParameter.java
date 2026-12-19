@@ -26,6 +26,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,6 +47,7 @@ import org.springdoc.core.utils.SchemaUtils;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.core.ParameterNameDiscoverer;
+import org.springframework.core.ResolvableType;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.lang.NonNull;
 import org.springframework.lang.Nullable;
@@ -100,6 +102,13 @@ public class DelegatingMethodParameter extends MethodParameter {
 	private boolean isNotRequired;
 
 	/**
+	 * The type bound to the type variable the field is declared with, when the parameter object that holds the
+	 * field is declared with a parameterized type. {@code null} otherwise.
+	 */
+	@Nullable
+	private final Type resolvedType;
+
+	/**
 	 * Instantiates a new Delegating method parameter.
 	 *
 	 * @param delegate                       the delegate
@@ -111,6 +120,22 @@ public class DelegatingMethodParameter extends MethodParameter {
 	 * @param isNotRequired                  the is required
 	 */
 	DelegatingMethodParameter(MethodParameter delegate, String parameterName, Annotation[] additionalParameterAnnotations, Annotation[] methodAnnotations, boolean isParameterObject, Field field, boolean isNotRequired) {
+		this(delegate, parameterName, additionalParameterAnnotations, methodAnnotations, isParameterObject, field, isNotRequired, null);
+	}
+
+	/**
+	 * Instantiates a new Delegating method parameter.
+	 *
+	 * @param delegate                       the delegate
+	 * @param parameterName                  the parameter name
+	 * @param additionalParameterAnnotations the additional parameter annotations
+	 * @param methodAnnotations              the method annotations
+	 * @param isParameterObject              the is parameter object
+	 * @param field                          the field
+	 * @param isNotRequired                  the is required
+	 * @param resolvedType                   the type bound to the type variable the field is declared with, or {@code null}
+	 */
+	DelegatingMethodParameter(MethodParameter delegate, String parameterName, Annotation[] additionalParameterAnnotations, Annotation[] methodAnnotations, boolean isParameterObject, Field field, boolean isNotRequired, @Nullable Type resolvedType) {
 		super(delegate);
 		this.delegate = delegate;
 		this.field = field;
@@ -119,6 +144,7 @@ public class DelegatingMethodParameter extends MethodParameter {
 		this.isParameterObject = isParameterObject;
 		this.isNotRequired = isNotRequired;
 		this.methodAnnotations = methodAnnotations;
+		this.resolvedType = resolvedType;
 	}
 
 	/**
@@ -144,7 +170,7 @@ public class DelegatingMethodParameter extends MethodParameter {
 			if (!MethodParameterPojoExtractor.isSimpleType(paramClass)
 					&& (hasFlatAnnotation || (defaultFlatParamObject && !hasNotFlatAnnotation && !AbstractRequestService.isRequestTypeToIgnore(paramClass)))) {
 				List<MethodParameter> flatParams = new CopyOnWriteArrayList<>();
-				methodParameterPojoExtractor.extractFrom(paramClass).forEach(flatParams::add);
+				methodParameterPojoExtractor.extractFrom(parameterType(p, paramClass)).forEach(flatParams::add);
 				optionalDelegatingMethodParameterCustomizers.orElseGet(ArrayList::new).forEach(cz -> cz.customizeList(p, flatParams));
 				explodedParameters.addAll(flatParams);
 			}
@@ -154,6 +180,21 @@ public class DelegatingMethodParameter extends MethodParameter {
 			}
 		}
 		return explodedParameters.toArray(new MethodParameter[0]);
+	}
+
+	/**
+	 * The type to flatten: the parameterized type of the parameter when the class to flatten is the class of that
+	 * type, so that the fields declared as a type variable can be resolved, and the class to flatten otherwise.
+	 *
+	 * @param parameter  the parameter
+	 * @param paramClass the class to flatten
+	 * @return the type to flatten
+	 */
+	private static Type parameterType(MethodParameter parameter, Class<?> paramClass) {
+		Type genericType = parameter.getGenericParameterType();
+		if (genericType instanceof ParameterizedType parameterizedType && paramClass.equals(parameterizedType.getRawType()))
+			return genericType;
+		return paramClass;
 	}
 
 	/**
@@ -235,12 +276,23 @@ public class DelegatingMethodParameter extends MethodParameter {
 
 	@Override
 	public Class<?> getParameterType() {
-		return delegate.getParameterType();
+		return resolvedType != null ? ResolvableType.forType(resolvedType).resolve() : delegate.getParameterType();
 	}
 
 	@Override
 	public Type getGenericParameterType() {
-		return delegate.getGenericParameterType();
+		return resolvedType != null ? resolvedType : delegate.getGenericParameterType();
+	}
+
+	/**
+	 * The type of the field, when it is declared as a type variable of a parameter object declared with a
+	 * parameterized type and is resolved against it.
+	 *
+	 * @return the resolved type of the field, or {@code null}
+	 */
+	@Nullable
+	public Type getResolvedType() {
+		return resolvedType;
 	}
 
 	@Override
