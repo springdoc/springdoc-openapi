@@ -474,7 +474,8 @@ public class SpringDocConfiguration {
 			Optional<RepositoryRestResourceProvider> repositoryRestResourceProvider, Optional<RouterFunctionProvider> routerFunctionProvider,
 			Optional<SpringWebProvider> springWebProvider,
 			ObjectMapperProvider objectMapperProvider) {
-		ObjectMapperProvider.registerModules(new SpringDocRequiredModule(), new SpringDocSealedClassModule());
+		ObjectMapperProvider.registerModules(new SpringDocRequiredModule(), new SpringDocSealedClassModule(),
+				new SpringDocOptionalPrimitiveModule());
 		return new SpringDocProviders(actuatorProvider, springCloudFunctionProvider, springSecurityOAuth2Provider, repositoryRestResourceProvider, routerFunctionProvider, springWebProvider, objectMapperProvider);
 	}
 
