@@ -106,4 +106,29 @@ public class McpDashboardAutoConfiguration {
 
 	}
 
+	/**
+	 * Conditional configuration for the tools of an MCP server using the 2026-07-28
+	 * (modern) protocol. Only active when the modern MCP SDK is on the classpath.
+	 *
+	 * @author Mekki Amiri
+	 */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "io.modelcontextprotocol.modern.server.feature.McpSyncTool")
+	@ConditionalOnProperty(name = SPRINGDOC_MCP_UI_ENABLED, matchIfMissing = false)
+	static class McpModernToolDiscoveryConfiguration {
+
+		/**
+		 * Creates a dashboard tool source from the modern McpSyncTool beans.
+		 * @param tools the modern sync tool lists from the context
+		 * @return the modern MCP server dashboard tool source
+		 */
+		@Bean
+		@Order(Ordered.LOWEST_PRECEDENCE)
+		McpSyncToolDashboardToolSource mcpSyncToolDashboardToolSource(
+				ObjectProvider<List<io.modelcontextprotocol.modern.server.feature.McpSyncTool>> tools) {
+			return new McpSyncToolDashboardToolSource(tools.stream().toList());
+		}
+
+	}
+
 }
