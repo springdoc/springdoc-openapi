@@ -17,14 +17,17 @@
 package org.springdoc.ai.customizers;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import io.modelcontextprotocol.spec.McpSchema;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import org.springdoc.ai.annotations.McpIgnore;
+import org.springdoc.ai.annotations.McpToolAnnotations;
 import org.springdoc.ai.annotations.McpToolDescription;
 
 import org.springframework.core.Ordered;
@@ -32,10 +35,11 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.method.HandlerMethod;
 
 /**
- * A built-in {@link McpToolCustomizer} that reads {@link McpToolDescription} annotations
- * from controller handler methods and applies the annotation values to the tool
- * definition. This customizer runs at {@link Ordered#HIGHEST_PRECEDENCE} so that
- * user-registered customizers can further modify the annotation-provided values.
+ * A built-in {@link McpToolCustomizer} that reads {@link McpToolDescription},
+ * {@link McpToolAnnotations}, and {@link McpIgnore} annotations from controller handler
+ * methods and applies them to the tool definition. This customizer runs at
+ * {@link Ordered#HIGHEST_PRECEDENCE} so that user-registered customizers can further
+ * modify the annotation-provided values.
  *
  * @author bnasslahsen
  */
@@ -52,14 +56,32 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 	private final Set<String> excludedOperationIds;
 
 	/**
+	 * Map of operationId to {@link McpToolAnnotations} annotation.
+	 */
+	private final Map<String, McpToolAnnotations> toolAnnotationsByOperationId;
+
+	/**
 	 * Constructs a new McpToolDescriptionCustomizer from pre-built annotation data.
-	 * @param annotationsByOperationId map of operationId to annotation
+	 * @param annotationsByOperationId map of operationId to description annotation
 	 * @param excludedOperationIds set of operationIds to exclude
 	 */
 	public McpToolDescriptionCustomizer(Map<String, McpToolDescription> annotationsByOperationId,
 			Set<String> excludedOperationIds) {
+		this(annotationsByOperationId, excludedOperationIds, Collections.emptyMap());
+	}
+
+	/**
+	 * Constructs a new McpToolDescriptionCustomizer from pre-built annotation data.
+	 * @param annotationsByOperationId map of operationId to description annotation
+	 * @param excludedOperationIds set of operationIds to exclude
+	 * @param toolAnnotationsByOperationId map of operationId to tool hint annotations
+	 */
+	public McpToolDescriptionCustomizer(Map<String, McpToolDescription> annotationsByOperationId,
+			Set<String> excludedOperationIds, Map<String, McpToolAnnotations> toolAnnotationsByOperationId) {
 		this.annotationsByOperationId = annotationsByOperationId;
 		this.excludedOperationIds = excludedOperationIds;
+		this.toolAnnotationsByOperationId = (toolAnnotationsByOperationId != null) ? toolAnnotationsByOperationId
+				: Collections.emptyMap();
 	}
 
 	/**
@@ -76,6 +98,25 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 			McpToolDescription desc = hm.getMethodAnnotation(McpToolDescription.class);
 			if (desc != null) {
 				map.put(resolveOperationId(hm), desc);
+			}
+		}
+		return map;
+	}
+
+	/**
+	 * Builds a map of operationId to {@link McpToolAnnotations} from a collection of
+	 * handler methods. The operationId is resolved from the
+	 * {@link io.swagger.v3.oas.annotations.Operation} annotation if present, otherwise
+	 * from the method name.
+	 * @param handlerMethods the handler methods to scan
+	 * @return the tool annotations map keyed by operationId
+	 */
+	public static Map<String, McpToolAnnotations> buildToolAnnotationsMap(Collection<HandlerMethod> handlerMethods) {
+		Map<String, McpToolAnnotations> map = new HashMap<>();
+		for (HandlerMethod hm : handlerMethods) {
+			McpToolAnnotations toolAnnotations = hm.getMethodAnnotation(McpToolAnnotations.class);
+			if (toolAnnotations != null) {
+				map.put(resolveOperationId(hm), toolAnnotations);
 			}
 		}
 		return map;
@@ -121,6 +162,18 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 			if (!ann.name().isEmpty()) {
 				context.setName(ann.name());
 			}
+		}
+		McpToolAnnotations toolAnnotations = toolAnnotationsByOperationId.get(operation.getOperationId());
+		if (toolAnnotations != null) {
+			McpSchema.ToolAnnotations.Builder builder = McpSchema.ToolAnnotations.builder()
+				.readOnlyHint(toolAnnotations.readOnlyHint())
+				.destructiveHint(toolAnnotations.destructiveHint())
+				.idempotentHint(toolAnnotations.idempotentHint())
+				.openWorldHint(toolAnnotations.openWorldHint());
+			if (!toolAnnotations.title().isEmpty()) {
+				builder.title(toolAnnotations.title());
+			}
+			context.setAnnotations(builder.build());
 		}
 		return context;
 	}

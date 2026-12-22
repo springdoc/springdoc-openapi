@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import io.modelcontextprotocol.spec.McpSchema;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem.HttpMethod;
@@ -133,6 +134,11 @@ public class OpenApiToolCallback implements ToolCallback {
 	private final boolean safe;
 
 	/**
+	 * Optional MCP tool annotation hints.
+	 */
+	private final McpSchema.ToolAnnotations toolAnnotations;
+
+	/**
 	 * Constructs a new OpenApiToolCallback.
 	 * @param path the path template
 	 * @param method the HTTP method
@@ -200,6 +206,7 @@ public class OpenApiToolCallback implements ToolCallback {
 		this.aiProperties = aiProperties;
 		this.safe = safeOverride.orElseGet(
 				() -> aiProperties.getGuardrails().getSafeMethods().contains(method.name().toUpperCase()));
+		this.toolAnnotations = context.getAnnotations();
 		this.toolDefinition = DefaultToolDefinition.builder()
 			.name(context.getName())
 			.description(context.getDescription())
@@ -302,6 +309,15 @@ public class OpenApiToolCallback implements ToolCallback {
 	 */
 	public boolean isSafe() {
 		return safe;
+	}
+
+	/**
+	 * Returns the MCP tool annotation hints configured for this tool, or {@code null} if
+	 * none were specified.
+	 * @return the MCP tool annotations, or {@code null}
+	 */
+	public McpSchema.ToolAnnotations getToolAnnotations() {
+		return toolAnnotations;
 	}
 
 	/**

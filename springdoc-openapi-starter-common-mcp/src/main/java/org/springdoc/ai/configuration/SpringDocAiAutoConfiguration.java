@@ -27,6 +27,7 @@ import org.springdoc.ai.mcp.McpAuditLogger;
 import org.springdoc.ai.mcp.McpCommunityToolAuditAspect;
 import org.springdoc.ai.mcp.McpNativeToolAuditAspect;
 import org.springdoc.ai.mcp.OpenApiMcpToolCallbackProvider;
+import org.springdoc.ai.mcp.OpenApiToolCallback;
 import org.springdoc.ai.properties.SpringDocAiProperties;
 import org.springdoc.api.AbstractMultipleOpenApiResource;
 import org.springdoc.api.AbstractOpenApiResource;
@@ -266,8 +267,7 @@ public class SpringDocAiAutoConfiguration {
 					.getBeanProvider(io.modelcontextprotocol.server.McpSyncServer.class).getIfAvailable();
 				if (mcpServer != null) {
 					for (ToolCallback tool : tools) {
-						mcpServer
-							.addTool(org.springframework.ai.mcp.McpToolUtils.toSyncToolSpecification(tool));
+						mcpServer.addTool(toSyncToolSpecification(tool));
 					}
 					mcpServer.notifyToolsListChanged();
 					LOGGER.info("Registered {} MCP tools with the MCP server", tools.length);
@@ -278,14 +278,85 @@ public class SpringDocAiAutoConfiguration {
 					.getBeanProvider(io.modelcontextprotocol.server.McpStatelessSyncServer.class).getIfAvailable();
 				if (statelessMcpServer != null) {
 					for (ToolCallback tool : tools) {
-						statelessMcpServer.addTool(
-								org.springframework.ai.mcp.McpToolUtils.toStatelessSyncToolSpecification(tool, null));
+						statelessMcpServer.addTool(toStatelessSyncToolSpecification(tool));
 					}
 					LOGGER.info("Registered {} MCP tools with the stateless MCP server", tools.length);
 					return;
 				}
 				LOGGER.debug("No MCP server bean found. Tools available via ToolCallbackProvider.");
 			};
+		}
+
+		/**
+		 * Converts a {@link ToolCallback} into a stateful MCP
+		 * {@link io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification},
+		 * preserving any {@link io.modelcontextprotocol.spec.McpSchema.ToolAnnotations}
+		 * configured on an {@link OpenApiToolCallback}.
+		 * @param tool the tool callback
+		 * @return the sync tool specification
+		 */
+		static io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification toSyncToolSpecification(
+				ToolCallback tool) {
+			io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification spec = org.springframework.ai.mcp.McpToolUtils
+				.toSyncToolSpecification(tool);
+			io.modelcontextprotocol.spec.McpSchema.Tool enriched = withToolAnnotations(spec.tool(), tool);
+			if (enriched == spec.tool()) {
+				return spec;
+			}
+			return new io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification(enriched,
+					spec.callHandler());
+		}
+
+		/**
+		 * Converts a {@link ToolCallback} into a stateless MCP
+		 * {@link io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification},
+		 * preserving any {@link io.modelcontextprotocol.spec.McpSchema.ToolAnnotations}
+		 * configured on an {@link OpenApiToolCallback}.
+		 * @param tool the tool callback
+		 * @return the stateless sync tool specification
+		 */
+		static io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification toStatelessSyncToolSpecification(
+				ToolCallback tool) {
+			io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification spec = org.springframework.ai.mcp.McpToolUtils
+				.toStatelessSyncToolSpecification(tool, null);
+			io.modelcontextprotocol.spec.McpSchema.Tool enriched = withToolAnnotations(spec.tool(), tool);
+			if (enriched == spec.tool()) {
+				return spec;
+			}
+			return io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification.builder()
+				.tool(enriched)
+				.callHandler(spec.callHandler())
+				.build();
+		}
+
+		/**
+		 * Attaches {@link io.modelcontextprotocol.spec.McpSchema.ToolAnnotations} from an
+		 * {@link OpenApiToolCallback} onto the MCP {@link io.modelcontextprotocol.spec.McpSchema.Tool},
+		 * returning the original tool unchanged when no annotations are configured.
+		 * @param mcpTool the MCP tool built by {@code McpToolUtils}
+		 * @param callback the source tool callback
+		 * @return the enriched MCP tool, or {@code mcpTool} if no annotations are set
+		 */
+		private static io.modelcontextprotocol.spec.McpSchema.Tool withToolAnnotations(
+				io.modelcontextprotocol.spec.McpSchema.Tool mcpTool, ToolCallback callback) {
+			if (!(callback instanceof OpenApiToolCallback openApiTool) || openApiTool.getToolAnnotations() == null) {
+				return mcpTool;
+			}
+			io.modelcontextprotocol.spec.McpSchema.ToolAnnotations annotations = openApiTool.getToolAnnotations();
+			String title = mcpTool.title();
+			if ((title == null || title.isEmpty()) && annotations.title() != null && !annotations.title().isEmpty()) {
+				title = annotations.title();
+			}
+			return io.modelcontextprotocol.spec.McpSchema.Tool.builder()
+				.name(mcpTool.name())
+				.title(title)
+				.description(mcpTool.description())
+				.inputSchema(mcpTool.inputSchema())
+				.outputSchema(mcpTool.outputSchema())
+				.annotations(annotations)
+				.meta(mcpTool.meta())
+				.icons(mcpTool.icons())
+				.build();
 		}
 
 		/**
