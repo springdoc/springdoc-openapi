@@ -21,6 +21,8 @@ import java.util.Set;
 
 import com.scalar.maven.core.ScalarProperties;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 import org.springdoc.core.properties.SpringDocConfigProperties.GroupConfig;
 
@@ -90,6 +92,19 @@ class AbstractScalarControllerTest {
 
 		assertThat(first).contains("http://first-host:8080/v3/api-docs/stores").doesNotContain("second-host");
 		assertThat(second).contains("http://second-host:9090/v3/api-docs/stores").doesNotContain("first-host");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/shop", "/shop$blue", "/shop$2" })
+	void testRenderingPreservesContextPathInUrls(String contextPath) throws IOException {
+		ScalarProperties scalarProperties = new ScalarProperties();
+		scalarProperties.setPath(SCALAR_DEFAULT_PATH);
+		TestScalarController controller = new TestScalarController(scalarProperties, new SpringDocConfigProperties());
+
+		String html = controller.render("http://localhost" + contextPath + SCALAR_DEFAULT_PATH).getBody();
+
+		assertThat(html).contains("http://localhost" + contextPath + "/v3/api-docs")
+				.contains("src=\"" + contextPath + "/scalar/scalar.js\"");
 	}
 
 }
