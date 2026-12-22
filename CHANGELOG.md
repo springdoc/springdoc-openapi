@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.3] - Unreleased
+
+### Changed
+
+- Upgrade Scalar to version **0.13.0**
+
+### Fixed
+
+- #3478 – A polymorphic property rendered under a `@JsonView` lists only the subtype schemas of that view in its `oneOf`, instead of also referencing view-less subtype schemas that the document does not contain
+- #3486 – A property, parameter or return type declared as `OptionalInt`, `OptionalLong` or `OptionalDouble` is documented as the number it holds, instead of an object with the properties of its getters
+- #3476 – The items of a Kotlin collection or the values of a Kotlin map declared with a nullable type, such as `List<String?>` or `Map<String, Int?>`, are documented as nullable
+- #3477 – A nullable enum property lists `null` among its enum values, so that `null` validates against its schema
+- #3474 – A `!=` inside the value of a mapping header condition, such as `X-Filter=state!=closed`, no longer changes the documented header name
+- #3495 – Router operations that set no method are matched to their routes when the routes share a path and the produced media type and only differ by the consumed one, instead of being left out
+- #3492 – The Scalar page works when the context path contains a `$`
+
 ## [2.10.2] - 2026-12-12
 
 ### Changed
