@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.1] - Unreleased
+
+### Added
+
+- #3475 – `@McpToolAnnotations` declares the MCP tool annotations (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) of an endpoint exposed as an MCP tool, and an `McpToolCustomizer` can set or override them with `McpToolDefinitionContext.setAnnotations`
+- #3491 – The MCP dashboard lists the tools of a Spring AI MCP server using the `MODERN` protocol. Running them from the dashboard is not supported yet
+
+### Changed
+
+- Upgrade the MCP dashboard frontend dependencies
+
+### Fixed
+
+- #3478 – A polymorphic property rendered under a `@JsonView` lists only the subtype schemas of that view in its `oneOf`, instead of also referencing view-less subtype schemas that the document does not contain
+- #3488 – A `@ParameterObject` declared with a parameterized type, such as `Range<LocalDate>`, keeps the fields declared as a type variable, documented with the type bound to it
+- #3486 – A property, parameter or return type declared as `OptionalInt`, `OptionalLong` or `OptionalDouble` is documented as the number it holds, instead of emptying the schema of the type that declares it
+- #3476 – The items of a Kotlin collection or the values of a Kotlin map declared with a nullable type, such as `List<String?>` or `Map<String, Int?>`, are documented as nullable
+- #3477 – A nullable enum property lists `null` among its enum values, so that `null` validates against its schema
+- #3474 – A mapping header condition keeps the `=` signs of its value, such as `Prefer=wait=10`, and a `!=` inside the value no longer changes the documented header name
+- #3495 – Router operations that set no method are matched to their routes when the routes share a path and the produced media type and only differ by the consumed one, instead of being left out
+- #3492 – The Scalar page works when the context path contains a `$`
+- #3479 – MCP tool names are generated in the same way whatever the default locale, such as Turkish
+
 ## [3.3.0] - 2026-12-12
 
 ### Changed
