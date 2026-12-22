@@ -31,6 +31,11 @@ data class Batch(
 	val labels: List<String?>?,
 )
 
+/**
+ * The test controller.
+ *
+ * @author cucumber5252
+ */
 @RestController
 class NullableElementController {
 

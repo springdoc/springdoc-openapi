@@ -19,6 +19,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.ComponentScan
 import test.org.springdoc.api.v30.AbstractKotlinSpringDocMVCTest
 
+/**
+ * Kotlin collections and maps with nullable elements or values document nullable items.
+ *
+ * @author cucumber5252
+ */
 class SpringDocApp22Test : AbstractKotlinSpringDocMVCTest() {
 
 	@SpringBootApplication
