@@ -21,6 +21,7 @@ import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.AbstractCommonTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author junseokhub
  */
+@SpringBootTest
 class MappingHeaderValueTest extends AbstractCommonTest {
 
 	@Test
