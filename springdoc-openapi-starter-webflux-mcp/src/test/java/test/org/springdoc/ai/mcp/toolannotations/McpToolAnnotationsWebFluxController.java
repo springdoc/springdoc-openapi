@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Test WebFlux controller with {@link McpToolAnnotations} annotations.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 @RestController
 public class McpToolAnnotationsWebFluxController {

@@ -40,7 +40,7 @@ import static org.mockito.Mockito.verify;
  * Tests that {@link org.springdoc.ai.annotations.McpToolAnnotations} annotations are
  * propagated to {@link McpStatelessSyncServer} tool specifications in a WebFlux context.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")

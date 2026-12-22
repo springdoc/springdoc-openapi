@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Test controller with {@link McpToolAnnotations} annotations.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 @RestController
 public class McpToolAnnotationsTestController {

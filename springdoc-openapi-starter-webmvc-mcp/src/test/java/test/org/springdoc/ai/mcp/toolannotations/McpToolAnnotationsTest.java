@@ -43,7 +43,7 @@ import static org.mockito.Mockito.verify;
  * {@link McpToolCustomizer} annotations are propagated to the {@link McpSyncServer} tool
  * specifications in a WebMvc context.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")

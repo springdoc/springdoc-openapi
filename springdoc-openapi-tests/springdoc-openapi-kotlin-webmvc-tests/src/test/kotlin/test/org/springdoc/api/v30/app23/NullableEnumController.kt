@@ -26,6 +26,11 @@ data class Task(
 	val fallback: Priority?,
 )
 
+/**
+ * The test controller.
+ *
+ * @author cucumber5252
+ */
 @RestController
 class NullableEnumController {
 

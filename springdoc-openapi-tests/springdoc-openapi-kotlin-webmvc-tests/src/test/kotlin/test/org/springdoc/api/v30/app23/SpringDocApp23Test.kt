@@ -19,6 +19,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.ComponentScan
 import test.org.springdoc.api.v30.AbstractKotlinSpringDocMVCTest
 
+/**
+ * A nullable Kotlin enum property lists null among its enum values.
+ *
+ * @author cucumber5252
+ */
 class SpringDocApp23Test : AbstractKotlinSpringDocMVCTest() {
 
 	@SpringBootApplication

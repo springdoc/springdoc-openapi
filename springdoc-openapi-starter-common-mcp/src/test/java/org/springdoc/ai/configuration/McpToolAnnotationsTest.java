@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Tests for {@link McpToolAnnotations}, {@link McpToolDescriptionCustomizer} tool
  * annotation mapping, and MCP server tool specification propagation.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 class McpToolAnnotationsTest {
 

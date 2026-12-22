@@ -34,7 +34,7 @@ import java.lang.annotation.Target;
  * {@link org.springdoc.ai.customizers.McpToolCustomizer} beans via
  * {@link org.springdoc.ai.customizers.McpToolDefinitionContext#setAnnotations}.
  *
- * @author bnasslahsen
+ * @author Aschenbath
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
