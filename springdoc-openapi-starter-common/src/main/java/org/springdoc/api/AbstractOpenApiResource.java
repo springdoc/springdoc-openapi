@@ -1104,7 +1104,6 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 						// PATH + PRODUCES + CONSUMES
 						routerFunctionDataList = routerFunctionDatas.stream()
 								.filter(routerFunctionData1 -> routerFunctionData1.getPath().equals(routerOperation.getPath())
-										&& isEqualMethods(routerOperation.getMethods(), routerFunctionData1.getMethods())
 										&& isEqualArrays(routerFunctionData1.getConsumes(), routerOperation.getConsumes())
 										&& isEqualArrays(routerFunctionData1.getProduces(), routerOperation.getProduces()))
 								.toList();
