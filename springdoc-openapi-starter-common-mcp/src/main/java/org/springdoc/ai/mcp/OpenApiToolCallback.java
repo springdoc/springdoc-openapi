@@ -31,6 +31,7 @@ import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.StringJoiner;
@@ -255,7 +256,7 @@ public class OpenApiToolCallback implements ToolCallback {
 		}
 		return name.replaceAll("([a-z\\d])([A-Z])", "$1_$2")
 			.replaceAll("([A-Z]+)([A-Z][a-z])", "$1_$2")
-			.toLowerCase();
+			.toLowerCase(Locale.ROOT);
 	}
 
 	@Override
