@@ -18,6 +18,7 @@ package org.springdoc.scalar;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.scalar.maven.core.ScalarHtmlRenderer;
@@ -102,7 +103,7 @@ public abstract class AbstractScalarController {
 	protected ResponseEntity<String> getDocs(String requestUrl, String apiDocsPath, String scalarPath) throws IOException {
 		String html = ScalarHtmlRenderer.render(configureProperties(requestUrl, apiDocsPath));
 		String bundleUrl = buildJsBundleUrl(requestUrl, scalarPath);
-		html = SCRIPT_SRC_PATTERN.matcher(html).replaceAll("$1" + bundleUrl + "$3");
+		html = SCRIPT_SRC_PATTERN.matcher(html).replaceAll("$1" + Matcher.quoteReplacement(bundleUrl) + "$3");
 		return ResponseEntity.ok()
 				.contentType(MediaType.TEXT_HTML)
 				.body(html);
