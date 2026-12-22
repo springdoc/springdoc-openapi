@@ -18,6 +18,7 @@ package org.springdoc.webmvc.ai;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springdoc.ai.customizers.McpToolDescriptionCustomizer;
 import org.springdoc.ai.dashboard.McpDashboardAutoConfiguration;
@@ -81,11 +82,14 @@ public class McpWebMvcAiAutoConfiguration {
 	@ConditionalOnMissingBean
 	McpToolDescriptionCustomizer mcpToolDescriptionCustomizer(
 			RequestMappingHandlerMapping requestMappingHandlerMapping) {
-		var handlerMethods = requestMappingHandlerMapping.getHandlerMethods().values();
-		return new McpToolDescriptionCustomizer(
-				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethods),
-				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods),
-				McpToolDescriptionCustomizer.buildToolAnnotationsMap(handlerMethods));
+		var endpoints = requestMappingHandlerMapping.getHandlerMethods()
+			.entrySet()
+			.stream()
+			.map(entry -> new McpToolDescriptionCustomizer.HandlerEndpoint(entry.getKey().getPatternValues(),
+					entry.getKey().getMethodsCondition().getMethods().stream().map(Enum::name).collect(Collectors.toSet()),
+					entry.getValue()))
+			.toList();
+		return new McpToolDescriptionCustomizer(endpoints);
 	}
 
 	/**

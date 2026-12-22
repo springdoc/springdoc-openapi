@@ -19,6 +19,7 @@ package org.springdoc.webflux.ai;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import io.micrometer.context.ContextRegistry;
 import org.slf4j.MDC;
@@ -45,6 +46,7 @@ import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.reactive.result.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.pattern.PathPattern;
 
 import static org.springdoc.ai.properties.SpringDocAiProperties.SPRINGDOC_MCP_UI_ENABLED;
 
@@ -115,11 +117,17 @@ public class McpWebFluxAiAutoConfiguration {
 	@ConditionalOnMissingBean
 	McpToolDescriptionCustomizer mcpToolDescriptionCustomizer(
 			RequestMappingHandlerMapping requestMappingHandlerMapping) {
-		var handlerMethods = requestMappingHandlerMapping.getHandlerMethods().values();
-		return new McpToolDescriptionCustomizer(
-				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethods),
-				McpToolDescriptionCustomizer.buildExcludedOperationIds(handlerMethods),
-				McpToolDescriptionCustomizer.buildToolAnnotationsMap(handlerMethods));
+		var endpoints = requestMappingHandlerMapping.getHandlerMethods()
+			.entrySet()
+			.stream()
+			.map(entry -> new McpToolDescriptionCustomizer.HandlerEndpoint(
+					entry.getKey().getPatternsCondition().getPatterns().stream()
+						.map(PathPattern::getPatternString)
+						.collect(Collectors.toSet()),
+					entry.getKey().getMethodsCondition().getMethods().stream().map(Enum::name).collect(Collectors.toSet()),
+					entry.getValue()))
+			.toList();
+		return new McpToolDescriptionCustomizer(endpoints);
 	}
 
 	/**

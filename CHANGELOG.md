@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - #3495 – Router operations that set no method are matched to their routes when the routes share a path and the produced media type and only differ by the consumed one, instead of being left out
 - #3492 – The Scalar page works when the context path contains a `$`
 - #3479 – MCP tool names are generated in the same way whatever the default locale, such as Turkish
+- #3493, #3494 – `@McpIgnore`, `@McpToolDescription` and `@McpToolAnnotations` apply to the operations of the annotated handler method only, matched by HTTP method and path. When several controllers used the same method names, an ignored controller stayed exposed as MCP tools once springdoc made its operationIds unique (`update_1`), and same-named operations of other controllers were excluded or got its description instead
 
 ## [3.3.0] - 2026-12-12
 

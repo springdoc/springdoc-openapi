@@ -18,7 +18,6 @@ package org.springdoc.ai.configuration;
 
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import io.modelcontextprotocol.server.McpServerFeatures;
@@ -71,11 +70,13 @@ class McpToolAnnotationsTest {
 		Method defaultTitle = SampleController.class.getMethod("defaultTitleOperation");
 		Method plain = SampleController.class.getMethod("plainOperation");
 
-		List<HandlerMethod> handlerMethods = List.of(new HandlerMethod(controller, listOrders),
-				new HandlerMethod(controller, defaultTitle), new HandlerMethod(controller, plain));
-
-		McpToolDescriptionCustomizer customizer = new McpToolDescriptionCustomizer(Map.of(), Set.of(),
-				McpToolDescriptionCustomizer.buildToolAnnotationsMap(handlerMethods));
+		McpToolDescriptionCustomizer customizer = new McpToolDescriptionCustomizer(List.of(
+				new McpToolDescriptionCustomizer.HandlerEndpoint(Set.of("/orders"), Set.of("GET"),
+						new HandlerMethod(controller, listOrders)),
+				new McpToolDescriptionCustomizer.HandlerEndpoint(Set.of("/default"), Set.of("GET"),
+						new HandlerMethod(controller, defaultTitle)),
+				new McpToolDescriptionCustomizer.HandlerEndpoint(Set.of("/plain"), Set.of("GET"),
+						new HandlerMethod(controller, plain))));
 
 		Operation readOp = new Operation().operationId("readOrders");
 		McpToolDefinitionContext readContext = new McpToolDefinitionContext("read_orders", "Read orders", "{}");
