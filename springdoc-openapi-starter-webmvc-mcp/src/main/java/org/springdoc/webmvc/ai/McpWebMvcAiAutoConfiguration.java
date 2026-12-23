@@ -16,9 +16,11 @@
 
 package org.springdoc.webmvc.ai;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springdoc.ai.customizers.McpToolDescriptionCustomizer;
 import org.springdoc.ai.dashboard.McpDashboardAutoConfiguration;
@@ -37,6 +39,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.web.accept.ApiVersionStrategy;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import static org.springdoc.ai.properties.SpringDocAiProperties.SPRINGDOC_MCP_UI_ENABLED;
@@ -46,6 +51,7 @@ import static org.springdoc.ai.properties.SpringDocAiProperties.SPRINGDOC_MCP_UI
  * configurer, servlet API version strategy wrapping, and dashboard initializer.
  *
  * @author bnasslahsen
+ * @author Vansham Aggarwal
  */
 @Lazy(false)
 @AutoConfiguration(after = McpDashboardAutoConfiguration.class)
@@ -72,9 +78,7 @@ public class McpWebMvcAiAutoConfiguration {
 
 	/**
 	 * Creates the {@link McpToolDescriptionCustomizer} bean that scans WebMvc handler
-	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription},
-	 * {@link org.springdoc.ai.annotations.McpToolAnnotations}, and
-	 * {@link org.springdoc.ai.annotations.McpIgnore} annotations.
+	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription} annotations.
 	 * @param requestMappingHandlerMapping the WebMvc request mapping handler mapping
 	 * @return the MCP tool description customizer
 	 */
@@ -82,14 +86,26 @@ public class McpWebMvcAiAutoConfiguration {
 	@ConditionalOnMissingBean
 	McpToolDescriptionCustomizer mcpToolDescriptionCustomizer(
 			RequestMappingHandlerMapping requestMappingHandlerMapping) {
-		var endpoints = requestMappingHandlerMapping.getHandlerMethods()
-			.entrySet()
-			.stream()
-			.map(entry -> new McpToolDescriptionCustomizer.HandlerEndpoint(entry.getKey().getPatternValues(),
-					entry.getKey().getMethodsCondition().getMethods().stream().map(Enum::name).collect(Collectors.toSet()),
-					entry.getValue()))
-			.toList();
-		return new McpToolDescriptionCustomizer(endpoints);
+		Map<String, HandlerMethod> handlerMethodsByEndpoint = new HashMap<>();
+		requestMappingHandlerMapping.getHandlerMethods().forEach((requestMappingInfo, handlerMethod) -> {
+			Set<RequestMethod> requestMethods = requestMappingInfo.getMethodsCondition().getMethods();
+			for (String pattern : requestMappingInfo.getPatternValues()) {
+				if (requestMethods.isEmpty()) {
+					handlerMethodsByEndpoint.put(McpToolDescriptionCustomizer.endpointKey("*", pattern),
+							handlerMethod);
+				}
+				else {
+					for (RequestMethod requestMethod : requestMethods) {
+						handlerMethodsByEndpoint.put(
+								McpToolDescriptionCustomizer.endpointKey(requestMethod.name(), pattern),
+								handlerMethod);
+					}
+				}
+			}
+		});
+		return new McpToolDescriptionCustomizer(
+				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethodsByEndpoint),
+				McpToolDescriptionCustomizer.buildExcludedEndpoints(handlerMethodsByEndpoint));
 	}
 
 	/**
