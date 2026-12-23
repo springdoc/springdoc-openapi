@@ -250,6 +250,10 @@ public class SchemaUtils {
 	 * @param openapiVersion the openapi version
 	 */
 	public static void applyValidationsToSchema(Schema<?> schema, List<Annotation> annotations, String openapiVersion) {
+		// A parameter documented with its content has no schema
+		if (schema == null) {
+			return;
+		}
 		removeComposingConstraints(annotations).forEach(anno -> {
 			String annotationName = anno.annotationType().getSimpleName();
 			if (annotationName.equals(Positive.class.getSimpleName())) {
@@ -331,7 +335,7 @@ public class SchemaUtils {
 				schema.setMaximum(BigDecimal.valueOf(((Range) anno).max()));
 			}
 		});
-		if (schema!=null && annotatedNotNull(annotations)) {
+		if (annotatedNotNull(annotations)) {
 			String specVersion = schema.getSpecVersion().name();
 			if (!"V30".equals(specVersion)) {
 				schema.setNullable(false);
