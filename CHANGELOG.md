@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Each request for the API docs gets its own server URL, without modifying the cached description shared by all the requests. A generated server kept by a customizer next to the servers it adds follows the URL of each request
 - #3478 – A polymorphic property rendered under a `@JsonView` lists only the subtype schemas of that view in its `oneOf`, instead of also referencing view-less subtype schemas that the document does not contain
 - #3486 – A property, parameter or return type declared as `OptionalInt`, `OptionalLong` or `OptionalDouble` is documented as the number it holds, instead of an object with the properties of its getters
 - #3476 – The items of a Kotlin collection or the values of a Kotlin map declared with a nullable type, such as `List<String?>` or `Map<String, Int?>`, are documented as nullable
