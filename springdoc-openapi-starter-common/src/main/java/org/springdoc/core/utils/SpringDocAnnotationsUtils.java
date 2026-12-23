@@ -90,7 +90,7 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	/**
 	 * The reusable context
 	 */
-	private static final ThreadLocal<Map<Boolean, ModelConverterContext>> MODEL_CONVERTER_CONTEXT_MAP = ThreadLocal.withInitial(HashMap::new);
+	private static final ThreadLocal<Map<Boolean, SchemaConversionContext>> MODEL_CONVERTER_CONTEXT_MAP = ThreadLocal.withInitial(HashMap::new);
 
 	static {
 		ANNOTATIONS_TO_IGNORE.add(Hidden.class);
@@ -577,9 +577,46 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	 * @return the model converter context
 	 */
 	private static ModelConverterContext getModelConverterContext(boolean openapi31) {
-		Map<Boolean, ModelConverterContext> perThread = MODEL_CONVERTER_CONTEXT_MAP.get();
-		return perThread.computeIfAbsent(openapi31, key ->
-				new ModelConverterContextImpl(ModelConverters.getInstance(openapi31).getConverters()));
+		return MODEL_CONVERTER_CONTEXT_MAP.get().computeIfAbsent(openapi31, SchemaConversionContext::new);
+	}
+
+	/**
+	 * Records optional Kotlin request properties on the schema resolution context.
+	 *
+	 * @param context the converter context
+	 * @param schemaName the component schema name
+	 * @param properties names of Kotlin properties with defaults
+	 */
+	public static void recordKotlinDefaultProperties(ModelConverterContext context, String schemaName, Set<String> properties) {
+		if (context instanceof SchemaConversionContext schemaContext) {
+			if (properties.isEmpty())
+				schemaContext.kotlinDefaultProperties.remove(schemaName);
+			else
+				schemaContext.kotlinDefaultProperties.put(schemaName, properties);
+		}
+	}
+
+	/**
+	 * Gets the optional Kotlin request properties found while resolving a component schema.
+	 *
+	 * @param schemaName the component schema name
+	 * @param openapi31 whether OpenAPI 3.1 is used
+	 * @return the property names
+	 */
+	public static Set<String> getKotlinDefaultProperties(String schemaName, boolean openapi31) {
+		SchemaConversionContext context = MODEL_CONVERTER_CONTEXT_MAP.get().get(openapi31);
+		return context == null ? Set.of() : context.kotlinDefaultProperties.getOrDefault(schemaName, Set.of());
+	}
+
+	private static class SchemaConversionContext extends ModelConverterContextImpl {
+
+		// A converter can replace a component schema object without changing its name.
+		private final Map<String, Set<String>> kotlinDefaultProperties = new HashMap<>();
+
+		SchemaConversionContext(boolean openapi31) {
+			super(ModelConverters.getInstance(openapi31).getConverters());
+		}
+
 	}
 
 }

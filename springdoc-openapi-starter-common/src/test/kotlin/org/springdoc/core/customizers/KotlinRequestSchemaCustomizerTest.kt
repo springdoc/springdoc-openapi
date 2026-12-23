@@ -21,6 +21,7 @@ import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.PathItem
 import io.swagger.v3.oas.models.Paths
+import io.swagger.v3.oas.models.SpecVersion
 import io.swagger.v3.oas.models.callbacks.Callback
 import io.swagger.v3.oas.models.media.Content
 import io.swagger.v3.oas.models.media.Discriminator
@@ -30,10 +31,12 @@ import io.swagger.v3.oas.models.parameters.RequestBody
 import io.swagger.v3.oas.models.responses.ApiResponse
 import io.swagger.v3.oas.models.responses.ApiResponses
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springdoc.core.properties.SpringDocConfigProperties
 import org.springdoc.core.providers.ObjectMapperProvider
+import org.springdoc.core.utils.SpringDocAnnotationsUtils
 
 /**
  * Tests the [KotlinRequestSchemaCustomizer] on documents built by hand, with the `required`
@@ -58,16 +61,49 @@ class KotlinRequestSchemaCustomizerTest {
 
 	private lateinit var schemas: MutableMap<String, Schema<*>>
 
+	private val modelConverters = ModelConverters.getInstance(true)
+
 	@BeforeEach
 	fun resolveModels() {
-		val modelConverters = ModelConverters(true)
 		modelConverters.addConverter(customizer)
-		schemas = LinkedHashMap()
+		resolveSchemas()
+	}
+
+	@AfterEach
+	fun clearConverter() {
+		modelConverters.removeConverter(customizer)
+		SpringDocAnnotationsUtils.clearCache(null)
+	}
+
+	private fun resolveSchemas() {
+		val components = Components()
 		for (type in listOf(Item::class.java, Event::class.java, EventAck::class.java, Circle::class.java, Square::class.java)) {
-			@Suppress("UNCHECKED_CAST")
-			schemas.putAll(modelConverters.readAll(type) as Map<String, Schema<*>>)
+			SpringDocAnnotationsUtils.extractSchema(components, type, null, emptyArray(), SpecVersion.V31)
 		}
+		schemas = LinkedHashMap(components.schemas)
 		schemas.values.forEach { it.required = it.properties.keys.toList() }
+	}
+
+	@Test
+	fun requestSchemaIsCustomizedWhenAnotherContextRegisteredTheConverter() {
+		val otherCustomizer = KotlinRequestSchemaCustomizer(ObjectMapperProvider(SpringDocConfigProperties()))
+		modelConverters.removeConverter(customizer)
+		modelConverters.addConverter(otherCustomizer)
+		try {
+			SpringDocAnnotationsUtils.clearCache(null)
+			resolveSchemas()
+			val openApi = document(PathItem().post(Operation().requestBody(body("Item"))
+				.responses(ApiResponses().addApiResponse("200", response("Item")))))
+
+			// A fresh customizer represents the first context whose converter was replaced.
+			KotlinRequestSchemaCustomizer(ObjectMapperProvider(SpringDocConfigProperties())).customise(openApi)
+
+			assertThat(openApi.components.schemas["ItemRequest"]!!.required).containsExactly("id")
+			assertThat(openApi.components.schemas["Item"]!!.required).containsExactlyInAnyOrder("id", "count")
+		}
+		finally {
+			modelConverters.removeConverter(otherCustomizer)
+		}
 	}
 
 	@Test
@@ -162,7 +198,7 @@ class KotlinRequestSchemaCustomizerTest {
 	private fun document(pathItem: PathItem): OpenAPI {
 		@Suppress("UNCHECKED_CAST")
 		val components = Components().schemas(schemas as MutableMap<String, Schema<Any>>)
-		return OpenAPI().components(components).paths(Paths().addPathItem("/test", pathItem))
+		return OpenAPI().specVersion(SpecVersion.V31).components(components).paths(Paths().addPathItem("/test", pathItem))
 	}
 
 	private fun ref(name: String): Schema<Any> = Schema<Any>().`$ref`("#/components/schemas/$name")

@@ -23,14 +23,15 @@ import io.swagger.v3.core.util.ModelCopy
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.PathItem
+import io.swagger.v3.oas.models.SpecVersion
 import io.swagger.v3.oas.models.headers.Header
 import io.swagger.v3.oas.models.media.Content
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.parameters.Parameter
 import org.springdoc.core.providers.ObjectMapperProvider
-import org.springframework.core.Ordered
 import tools.jackson.databind.JavaType
-import java.util.concurrent.ConcurrentHashMap
+import org.springdoc.core.utils.SpringDocAnnotationsUtils
+import org.springframework.core.Ordered
 import kotlin.reflect.KAnnotatedElement
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
@@ -65,11 +66,6 @@ class KotlinRequestSchemaCustomizer(
 	private val objectMapperProvider: ObjectMapperProvider
 ) : ModelConverter, GlobalOpenApiCustomizer, Ordered {
 
-	/**
-	 * The JSON names of the properties with a default value, by schema name.
-	 */
-	private val defaultValueProperties: MutableMap<String, Set<String>> = ConcurrentHashMap()
-
 	override fun resolve(type: AnnotatedType, context: ModelConverterContext, chain: Iterator<ModelConverter>): Schema<*>? {
 		if (!chain.hasNext())
 			return null
@@ -85,11 +81,7 @@ class KotlinRequestSchemaCustomizer(
 		val rawClass = javaType.rawClass
 		if (rawClass == null || rawClass.annotations.none { it.annotationClass.java.name == KOTLIN_METADATA })
 			return resolvedSchema
-		val properties = findDefaultValueProperties(javaType)
-		if (properties.isEmpty())
-			defaultValueProperties.remove(schemaName)
-		else
-			defaultValueProperties[schemaName] = properties
+		SpringDocAnnotationsUtils.recordKotlinDefaultProperties(context, schemaName, findDefaultValueProperties(javaType))
 		return resolvedSchema
 	}
 
@@ -98,7 +90,9 @@ class KotlinRequestSchemaCustomizer(
 		// The properties to make optional on the request side, by schema name
 		val optionalOnRequest = HashMap<String, Set<String>>()
 		for ((name, schema) in schemas) {
-			val properties = defaultValueProperties[name] ?: continue
+			val properties = SpringDocAnnotationsUtils.getKotlinDefaultProperties(name, openApi.specVersion == SpecVersion.V31)
+			if (properties.isEmpty())
+				continue
 			val required = requiredLists(schema).flatten().toSet()
 			val relaxed = properties.filterTo(LinkedHashSet()) { it in required }
 			if (relaxed.isNotEmpty())
