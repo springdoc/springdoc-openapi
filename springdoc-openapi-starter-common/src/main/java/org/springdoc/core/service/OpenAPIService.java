@@ -149,7 +149,7 @@ public class OpenAPIService implements ApplicationContextAware {
 	 * {@code springdoc.cache.max-entries} entries, so that arbitrary {@code Accept-Language}
 	 * values sent by callers cannot grow it without limit.
 	 */
-	private final Map<String, OpenAPI> cachedOpenAPI;
+	private final Map<String, CachedOpenAPI> cachedOpenAPI;
 
 	/**
 	 * The Property resolver utils.
@@ -220,10 +220,10 @@ public class OpenAPIService implements ApplicationContextAware {
 	 * for a non-positive value
 	 * @return the cache map, evicting the least recently used entry once full
 	 */
-	private static Map<String, OpenAPI> createCachedOpenAPI(int maxEntries) {
+	private static Map<String, CachedOpenAPI> createCachedOpenAPI(int maxEntries) {
 		return Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
 			@Override
-			protected boolean removeEldestEntry(Entry<String, OpenAPI> eldest) {
+			protected boolean removeEldestEntry(Entry<String, CachedOpenAPI> eldest) {
 				return size() > maxEntries;
 			}
 		});
@@ -916,7 +916,8 @@ public class OpenAPIService implements ApplicationContextAware {
 	 * @return the cached open api
 	 */
 	public OpenAPI getCachedOpenAPI(Locale locale) {
-		return cachedOpenAPI.get(locale.toLanguageTag());
+		CachedOpenAPI cached = cachedOpenAPI.get(locale.toLanguageTag());
+		return cached != null ? cached.openAPI() : null;
 	}
 
 	/**
@@ -926,7 +927,33 @@ public class OpenAPIService implements ApplicationContextAware {
 	 * @param locale        associated the cache entry
 	 */
 	public void setCachedOpenAPI(OpenAPI cachedOpenAPI, Locale locale) {
-		this.cachedOpenAPI.put(locale.toLanguageTag(), cachedOpenAPI);
+		this.cachedOpenAPI.put(locale.toLanguageTag(), new CachedOpenAPI(cachedOpenAPI, null));
+	}
+
+	/**
+	 * Records how the servers of a cached description were obtained, so that each request can
+	 * be given its own server URL without modifying the cached description. Nothing is
+	 * recorded if the description cached for this locale is not the given instance.
+	 *
+	 * @param cachedOpenAPI    the cached open api
+	 * @param locale           associated the cache entry
+	 * @param generatedServers how the servers of the cached open api were obtained
+	 */
+	public void setGeneratedServers(OpenAPI cachedOpenAPI, Locale locale, GeneratedServers generatedServers) {
+		this.cachedOpenAPI.computeIfPresent(locale.toLanguageTag(),
+				(key, cached) -> cached.openAPI() == cachedOpenAPI ? new CachedOpenAPI(cachedOpenAPI, generatedServers) : cached);
+	}
+
+	/**
+	 * Gets how the servers of a cached description were obtained.
+	 *
+	 * @param cachedOpenAPI the cached open api
+	 * @param locale        associated the cache entry
+	 * @return the generated servers, or null if they were not recorded for this instance
+	 */
+	public GeneratedServers getGeneratedServers(OpenAPI cachedOpenAPI, Locale locale) {
+		CachedOpenAPI cached = this.cachedOpenAPI.get(locale.toLanguageTag());
+		return cached != null && cached.openAPI() == cachedOpenAPI ? cached.generatedServers() : null;
 	}
 
 	/**
@@ -950,5 +977,26 @@ public class OpenAPIService implements ApplicationContextAware {
 	@Override
 	public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
 		this.context = applicationContext;
+	}
+
+	/**
+	 * How the servers of a cached description were obtained.
+	 *
+	 * @param generated       true if the servers are generated from the URL of each request:
+	 *                        none are declared and no customizer changed them
+	 * @param generatedServer the server generated from the URL of the request that built the
+	 *                        description, kept unchanged by a customizer that changed the other
+	 *                        servers, or null
+	 */
+	public record GeneratedServers(boolean generated, Server generatedServer) {
+	}
+
+	/**
+	 * A cached description and how its servers were obtained.
+	 *
+	 * @param openAPI          the open api
+	 * @param generatedServers how the servers were obtained, or null if not recorded
+	 */
+	private record CachedOpenAPI(OpenAPI openAPI, GeneratedServers generatedServers) {
 	}
 }
