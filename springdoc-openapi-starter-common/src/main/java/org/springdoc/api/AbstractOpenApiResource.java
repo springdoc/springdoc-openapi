@@ -97,12 +97,14 @@ import org.springdoc.core.service.AbstractRequestService;
 import org.springdoc.core.service.GenericParameterService;
 import org.springdoc.core.service.GenericResponseService;
 import org.springdoc.core.service.OpenAPIService;
+import org.springdoc.core.service.OpenAPIService.GeneratedServers;
 import org.springdoc.core.service.OperationService;
 import org.springdoc.core.utils.PropertyResolverUtils;
 import org.springdoc.core.utils.SpringDocAnnotationsUtils;
 import org.springdoc.core.utils.SpringDocUtils;
 
 import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -119,6 +121,7 @@ import org.springframework.web.method.HandlerMethod;
 
 import static org.springdoc.core.converters.SchemaPropertyDeprecatingConverter.isDeprecated;
 import static org.springdoc.core.utils.Constants.ACTUATOR_DEFAULT_GROUP;
+import static org.springdoc.core.utils.Constants.DEFAULT_SERVER_DESCRIPTION;
 import static org.springdoc.core.utils.Constants.DOT;
 import static org.springdoc.core.utils.Constants.OPERATION_ATTRIBUTE;
 import static org.springdoc.core.utils.Constants.SPRING_MVC_SERVLET_PATH;
@@ -385,11 +388,14 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 								this.calculatePath(routerOperationList, locale, openAPI);
 						}
 				);
-				if (!CollectionUtils.isEmpty(openAPI.getServers()))
+				boolean serversDeclared = !CollectionUtils.isEmpty(openAPI.getServers());
+				if (serversDeclared)
 					openAPIService.setServersPresent(true);
 				else
 					openAPIService.setServersPresent(false);
 				openAPIService.updateServers(serverBaseUrl, openAPI);
+				Server generatedServer = serversDeclared || CollectionUtils.isEmpty(openAPI.getServers()) ? null : openAPI.getServers().get(0);
+				String generatedServerUrl = generatedServer != null ? generatedServer.getUrl() : null;
 
 				if (springDocConfigProperties.isRemoveBrokenReferenceDefinitions())
 					this.removeBrokenReferenceDefinitions(openAPI);
@@ -400,10 +406,17 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 
 				openAPIService.getContext().getBeanProvider(OpenApiLocaleCustomizer.class).orderedStream().forEach(openApiLocaleCustomizer -> openApiLocaleCustomizer.customise(openAPI, finalLocale));
 				springDocCustomizers.getOpenApiCustomizersStream().forEach(openApiCustomizer -> openApiCustomizer.customise(openAPI));
-				if (!CollectionUtils.isEmpty(openAPI.getServers()) && !openAPI.getServers().equals(serversCopy))
+				boolean serversCustomized = !CollectionUtils.isEmpty(openAPI.getServers()) && !openAPI.getServers().equals(serversCopy);
+				if (serversCustomized)
 					openAPIService.setServersPresent(true);
 
 				openAPIService.setCachedOpenAPI(openAPI, finalLocale);
+				// a generated server kept unchanged by a customizer still holds the URL of the request that built the description
+				boolean generatedServerKept = serversCustomized && generatedServer != null
+						&& Objects.equals(generatedServer.getUrl(), generatedServerUrl)
+						&& openAPI.getServers().stream().anyMatch(server -> server == generatedServer);
+				openAPIService.setGeneratedServers(openAPI, finalLocale,
+						new GeneratedServers(!serversDeclared && !serversCustomized, generatedServerKept ? generatedServer : null));
 
 				LOGGER.info("Init duration for springdoc-openapi is: {} ms",
 						Duration.between(start, Instant.now()).toMillis());
@@ -411,14 +424,57 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 			else {
 				LOGGER.debug("Fetching openApi document from cache");
 				openAPI = openAPIService.getCachedOpenAPI(finalLocale);
-				openAPIService.updateServers(serverBaseUrl, openAPI);
 			}
-			return openAPI;
+			return withServerBaseUrl(openAPI, finalLocale, serverBaseUrl);
 		}
 		finally {
 			SpringDocAnnotationsUtils.clearCache(operationParser.getJavadocProvider());
 			this.reentrantLock.unlock();
 		}
+	}
+
+	/**
+	 * Gives the request its own server URL. The cached description is shared by all the
+	 * requests and serialized after the lock is released, so it is never modified: a shallow
+	 * copy with its own servers is returned when they depend on the request.
+	 *
+	 * @param openAPI       the cached open api
+	 * @param locale        the locale of the cache entry
+	 * @param serverBaseUrl the server base url of the request
+	 * @return the open api to serialize for this request
+	 */
+	private OpenAPI withServerBaseUrl(OpenAPI openAPI, Locale locale, String serverBaseUrl) {
+		if (serverBaseUrl == null)
+			return openAPI;
+		GeneratedServers generatedServers = openAPIService.getGeneratedServers(openAPI, locale);
+		OpenAPI requestOpenAPI = shallowCopy(openAPI);
+		if (generatedServers == null)
+			openAPIService.updateServers(serverBaseUrl, requestOpenAPI);
+		else if (generatedServers.generated())
+			requestOpenAPI.setServers(new ArrayList<>(List.of(new Server().url(serverBaseUrl).description(DEFAULT_SERVER_DESCRIPTION))));
+		else if (generatedServers.generatedServer() != null) {
+			Server generatedServer = generatedServers.generatedServer();
+			requestOpenAPI.setServers(openAPI.getServers().stream()
+					.map(server -> server == generatedServer ? shallowCopy(generatedServer).url(serverBaseUrl) : server)
+					.collect(Collectors.toCollection(ArrayList::new)));
+		}
+		else
+			return openAPI;
+		return requestOpenAPI;
+	}
+
+	/**
+	 * Shallow copy of a model object.
+	 *
+	 * @param <T>    the type of the model object
+	 * @param source the model object
+	 * @return a new instance of the same class sharing the field values of the source
+	 */
+	@SuppressWarnings("unchecked")
+	private static <T> T shallowCopy(T source) {
+		T copy = (T) BeanUtils.instantiateClass(source.getClass());
+		org.springframework.util.ReflectionUtils.shallowCopyFieldState(source, copy);
+		return copy;
 	}
 
 	private Locale selectLocale(Locale inputLocale) {
