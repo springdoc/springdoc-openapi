@@ -70,6 +70,24 @@ class KotlinRequestSchemaCustomizerTest {
 		schemas.values.forEach { it.required = it.properties.keys.toList() }
 	}
 
+	/**
+	 * With several Spring contexts in one JVM, the converter registered by the context started
+	 * last resolves the schemas of every context, while each context customizes its document
+	 * with its own bean. The request side must be documented anyway.
+	 *
+	 * @see <a href="https://github.com/springdoc/springdoc-openapi/issues/3496">#3496</a>
+	 */
+	@Test
+	fun requestSideIsDocumentedByAnotherInstanceThanTheResolvingOne() {
+		val openApi = document(PathItem().post(Operation().requestBody(body("Item"))
+			.responses(ApiResponses().addApiResponse("200", response("Item")))))
+
+		KotlinRequestSchemaCustomizer(ObjectMapperProvider(SpringDocConfigProperties())).customise(openApi)
+
+		assertThat(openApi.components.schemas["ItemRequest"]!!.required).containsExactly("id")
+		assertThat(openApi.components.schemas["Item"]!!.required).containsExactlyInAnyOrder("id", "count")
+	}
+
 	@Test
 	fun callbackRequestIsWrittenAndCallbackResponseIsRead() {
 		val callback = Callback().addPathItem("{\$request.body#/url}", PathItem().post(Operation()

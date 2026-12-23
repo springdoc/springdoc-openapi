@@ -65,11 +65,6 @@ class KotlinRequestSchemaCustomizer(
 	private val objectMapperProvider: ObjectMapperProvider
 ) : ModelConverter, GlobalOpenApiCustomizer, Ordered {
 
-	/**
-	 * The JSON names of the properties with a default value, by schema name.
-	 */
-	private val defaultValueProperties: MutableMap<String, Set<String>> = ConcurrentHashMap()
-
 	override fun resolve(type: AnnotatedType, context: ModelConverterContext, chain: Iterator<ModelConverter>): Schema<*>? {
 		if (!chain.hasNext())
 			return null
@@ -423,6 +418,14 @@ class KotlinRequestSchemaCustomizer(
 		 * The annotation Kotlin adds to every Kotlin class.
 		 */
 		const val KOTLIN_METADATA = "kotlin.Metadata"
+
+		/**
+		 * The JSON names of the properties with a default value, by schema name. It is shared by
+		 * every instance: the model converters are registered once per JVM, so with several Spring
+		 * contexts, the instance of the context started last resolves the schemas of every
+		 * context, while each context customizes its document with its own bean.
+		 */
+		val defaultValueProperties: MutableMap<String, Set<String>> = ConcurrentHashMap()
 
 		/**
 		 * Returns the schema name of a local reference, or null for another reference.
