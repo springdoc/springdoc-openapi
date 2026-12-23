@@ -17,9 +17,11 @@
 package org.springdoc.webflux.ai;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import io.micrometer.context.ContextRegistry;
 import org.slf4j.MDC;
@@ -41,12 +43,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.reactive.accept.ApiVersionStrategy;
 import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.reactive.result.method.annotation.RequestMappingHandlerMapping;
-import org.springframework.web.util.pattern.PathPattern;
 
 import static org.springdoc.ai.properties.SpringDocAiProperties.SPRINGDOC_MCP_UI_ENABLED;
 
@@ -55,6 +59,7 @@ import static org.springdoc.ai.properties.SpringDocAiProperties.SPRINGDOC_MCP_UI
  * configurer, reactive API version strategy wrapping, and dashboard initializer.
  *
  * @author bnasslahsen
+ * @author Vansham Aggarwal
  */
 @Lazy(false)
 @AutoConfiguration(after = SpringDocAiAutoConfiguration.class)
@@ -107,9 +112,7 @@ public class McpWebFluxAiAutoConfiguration {
 
 	/**
 	 * Creates the {@link McpToolDescriptionCustomizer} bean that scans WebFlux handler
-	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription},
-	 * {@link org.springdoc.ai.annotations.McpToolAnnotations}, and
-	 * {@link org.springdoc.ai.annotations.McpIgnore} annotations.
+	 * methods for {@link org.springdoc.ai.annotations.McpToolDescription} annotations.
 	 * @param requestMappingHandlerMapping the WebFlux request mapping handler mapping
 	 * @return the MCP tool description customizer
 	 */
@@ -117,17 +120,25 @@ public class McpWebFluxAiAutoConfiguration {
 	@ConditionalOnMissingBean
 	McpToolDescriptionCustomizer mcpToolDescriptionCustomizer(
 			RequestMappingHandlerMapping requestMappingHandlerMapping) {
-		var endpoints = requestMappingHandlerMapping.getHandlerMethods()
-			.entrySet()
-			.stream()
-			.map(entry -> new McpToolDescriptionCustomizer.HandlerEndpoint(
-					entry.getKey().getPatternsCondition().getPatterns().stream()
-						.map(PathPattern::getPatternString)
-						.collect(Collectors.toSet()),
-					entry.getKey().getMethodsCondition().getMethods().stream().map(Enum::name).collect(Collectors.toSet()),
-					entry.getValue()))
-			.toList();
-		return new McpToolDescriptionCustomizer(endpoints);
+		Map<String, HandlerMethod> handlerMethodsByEndpoint = new HashMap<>();
+		requestMappingHandlerMapping.getHandlerMethods().forEach((requestMappingInfo, handlerMethod) -> {
+			Set<RequestMethod> requestMethods = requestMappingInfo.getMethodsCondition().getMethods();
+			for (PathPattern pattern : requestMappingInfo.getPatternsCondition().getPatterns()) {
+				String path = pattern.getPatternString();
+				if (requestMethods.isEmpty()) {
+					handlerMethodsByEndpoint.put(McpToolDescriptionCustomizer.endpointKey("*", path), handlerMethod);
+				}
+				else {
+					for (RequestMethod requestMethod : requestMethods) {
+						handlerMethodsByEndpoint.put(
+								McpToolDescriptionCustomizer.endpointKey(requestMethod.name(), path), handlerMethod);
+					}
+				}
+			}
+		});
+		return new McpToolDescriptionCustomizer(
+				McpToolDescriptionCustomizer.buildAnnotationMap(handlerMethodsByEndpoint),
+				McpToolDescriptionCustomizer.buildExcludedEndpoints(handlerMethodsByEndpoint));
 	}
 
 	/**
