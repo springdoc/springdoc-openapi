@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Each request for the API docs gets its own server URL, without modifying the cached description shared by all the requests. A generated server kept by a customizer next to the servers it adds follows the URL of each request
 - #3496 – The Kotlin request schemas of #3463 are documented in every Spring context of a JVM, such as the contexts cached by Spring's test framework, instead of only in the context started last
 - #3478 – A polymorphic property rendered under a `@JsonView` lists only the subtype schemas of that view in its `oneOf`, instead of also referencing view-less subtype schemas that the document does not contain
 - #3488 – A `@ParameterObject` declared with a parameterized type, such as `Range<LocalDate>`, keeps the fields declared as a type variable, documented with the type bound to it
