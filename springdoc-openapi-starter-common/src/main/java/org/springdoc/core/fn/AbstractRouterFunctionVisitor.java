@@ -16,7 +16,9 @@
 
 package org.springdoc.core.fn;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +35,7 @@ import org.springframework.util.CollectionUtils;
  * The type Abstract router function visitor.
  *
  * @author bnasslahsen
+ * @author iamurali
  */
 public class AbstractRouterFunctionVisitor {
 
@@ -65,6 +68,12 @@ public class AbstractRouterFunctionVisitor {
 	 * The Nested and paths.
 	 */
 	protected Map<Integer, List<String>> nestedPaths = new LinkedHashMap<>();
+
+	/**
+	 * The consumes, produces and query params in effect before each nest level, restored
+	 * when the nest ends so that its predicates do not apply to the routes after it.
+	 */
+	private final Deque<NestedState> nestedStates = new ArrayDeque<>();
 
 	/**
 	 * The Is or.
@@ -257,6 +266,13 @@ public class AbstractRouterFunctionVisitor {
 	 */
 	protected void commonEndNested() {
 		nestedPaths.remove(this.level);
+		NestedState nestedState = nestedStates.pollFirst();
+		if (nestedState != null) {
+			consumes.subList(nestedState.consumesSize(), consumes.size()).clear();
+			produces.subList(nestedState.producesSize(), produces.size()).clear();
+			queryParams.clear();
+			queryParams.putAll(nestedState.queryParams());
+		}
 		this.level--;
 	}
 
@@ -266,6 +282,7 @@ public class AbstractRouterFunctionVisitor {
 	protected void commonStartNested() {
 		this.level++;
 		this.currentRouterFunctionDatas = null;
+		nestedStates.push(new NestedState(consumes.size(), produces.size(), new LinkedHashMap<>(queryParams)));
 	}
 
 	/**
@@ -329,4 +346,13 @@ public class AbstractRouterFunctionVisitor {
 		else if (HttpHeaders.ACCEPT.equals(header))
 			routerFunctionData.addProduces(mediaType);
 	}
+
+	/**
+	 * The consumes, produces and query params of the enclosing level of a nest.
+	 *
+	 * @param consumesSize  the number of consumes
+	 * @param producesSize  the number of produces
+	 * @param queryParams   the query params
+	 */
+	private record NestedState(int consumesSize, int producesSize, Map<String, String> queryParams) {}
 }
