@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.2] - Unreleased
+
+### Added
+
+- #3506 – The `exception` attribute of `@ExceptionHandler`, an alias of `value` since Spring Framework 6.2, selects the operations the handler's response is added to, and its `produces` attribute gives the media type of that response
+
+### Changed
+
+- Upgrade Spring Boot to version **4.2.1**
+- Upgrade Scalar to version **0.14.0**
+- Upgrade Spring AI to version **2.1.1**
+- Upgrade Spring Cloud Function to version **5.1.1**
+- Upgrade the MCP dashboard frontend dependencies
+
+### Fixed
+
+- #3499 – The API docs are generated when a parameter documented with `content` has a constraint such as `@Size`, `@Min` or `@Pattern`, instead of failing with a `NullPointerException`
+- #3500 – The `accept`, `contentType` and `queryParam` predicates of a nested router function apply to the routes of the nest only, instead of also to the routes declared after it
+- #3501 – An optional request part, such as a nullable Kotlin parameter or an `Optional` one, is not listed as required in the `multipart/form-data` schema
+
 ## [3.3.1] - 2026-12-23
 
 ### Added
