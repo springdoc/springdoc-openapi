@@ -42,6 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 /**
  * A parameter documented with {@code @Parameter(content = ...)} has no schema, so its constraints
  * have nothing to be applied to.
+ *
+ * @author AurkoDatta
  */
 class SchemaUtilsNullSchemaTest {
 

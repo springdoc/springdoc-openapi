@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The type Hello controller.
+ *
+ * @author emreekiziltoprak
  */
 @RestController
 public class HelloController {

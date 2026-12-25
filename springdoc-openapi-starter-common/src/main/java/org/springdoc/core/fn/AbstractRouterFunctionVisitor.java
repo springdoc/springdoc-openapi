@@ -354,5 +354,6 @@ public class AbstractRouterFunctionVisitor {
 	 * @param producesSize  the number of produces
 	 * @param queryParams   the query params
 	 */
-	private record NestedState(int consumesSize, int producesSize, Map<String, String> queryParams) {}
+	private record NestedState(int consumesSize, int producesSize, Map<String, String> queryParams) {
+	}
 }

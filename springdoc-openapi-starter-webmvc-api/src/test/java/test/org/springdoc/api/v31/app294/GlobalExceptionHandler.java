@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * The type Global exception handler.
+ *
+ * @author emreekiziltoprak
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

@@ -23,6 +23,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * The {@code exception} attribute of an {@code @ExceptionHandler} selects the operations its response
  * is added to, and the {@code produces} attribute gives the media type of that response.
+ *
+ * @author emreekiziltoprak
  */
 public class SpringDocApp294Test extends AbstractSpringDocV31Test {
 

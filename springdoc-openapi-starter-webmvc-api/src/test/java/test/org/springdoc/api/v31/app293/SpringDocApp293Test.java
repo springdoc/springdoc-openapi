@@ -23,6 +23,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * A parameter documented with its content has no schema. A constraint on such a parameter does not
  * fail the API document, and the content stays as documented.
+ *
+ * @author AurkoDatta
  */
 public class SpringDocApp293Test extends AbstractSpringDocV31Test {
 
