@@ -302,7 +302,7 @@ public class GenericParameterService {
 			setSchema(parameterDoc, components, jsonView, parameter);
 
 		setExamples(parameterDoc, parameter);
-		setExtensions(parameterDoc, parameter, locale);
+		propertyResolverUtils.resolveExtensions(locale, parameterDoc.extensions()).forEach(parameter::addExtension);
 		setParameterStyle(parameter, parameterDoc);
 		setParameterExplode(parameter, parameterDoc);
 
@@ -572,26 +572,6 @@ public class GenericParameterService {
 		}
 		if (exampleMap.size() > 0) {
 			parameter.setExamples(exampleMap);
-		}
-	}
-
-	/**
-	 * Sets extensions.
-	 *
-	 * @param parameterDoc the parameter doc
-	 * @param parameter    the parameter
-	 * @param locale       the locale
-	 */
-	private void setExtensions(io.swagger.v3.oas.annotations.Parameter parameterDoc, Parameter parameter, Locale locale) {
-		if (parameterDoc.extensions().length > 0) {
-			Map<String, Object> extensionMap = AnnotationsUtils.getExtensions(propertyResolverUtils.isOpenapi31(), parameterDoc.extensions());
-			if (propertyResolverUtils.isResolveExtensionsProperties()) {
-				Map<String, Object> extensionsResolved = propertyResolverUtils.resolveExtensions(locale, extensionMap);
-				extensionsResolved.forEach(parameter::addExtension);
-			}
-			else {
-				extensionMap.forEach(parameter::addExtension);
-			}
 		}
 	}
 
