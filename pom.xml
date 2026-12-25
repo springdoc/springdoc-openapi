@@ -11,7 +11,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 	</parent>
 
 	<licenses>
@@ -64,9 +64,9 @@
 		<jjwt.version>0.13.0</jjwt.version>
 		<jackson-databind-nullable.version>0.2.13</jackson-databind-nullable.version>
 		<therapi-runtime-javadoc.version>0.16.0</therapi-runtime-javadoc.version>
-		<spring-cloud-function.version>5.1.0</spring-cloud-function.version>
-		<scalar.version>0.12.3</scalar.version>
-		<spring-ai.version>2.1.0</spring-ai.version>
+		<spring-cloud-function.version>5.1.1</spring-cloud-function.version>
+		<scalar.version>0.14.0</scalar.version>
+		<spring-ai.version>2.1.1</spring-ai.version>
 		<skipPublishing>false</skipPublishing>
 		<skip.npm>true</skip.npm>
 		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
