@@ -254,7 +254,7 @@ public class RequestBodyService {
 		String paramName = null;
 		if (requestPart != null) {
 			paramName = StringUtils.defaultIfEmpty(requestPart.value(), requestPart.name());
-			parameterInfo.setRequired(requestPart.required());
+			parameterInfo.setRequired(requestPart.required() && !methodParameter.isOptional());
 			parameterInfo.setRequestPart(true);
 		}
 		paramName = StringUtils.defaultIfEmpty(paramName, parameterInfo.getpName());
