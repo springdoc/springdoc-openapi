@@ -308,8 +308,11 @@ public class GenericResponseService implements ApplicationContextAware {
 			for (Method method : methods) {
 				if (!operationService.isHidden(method)) {
 					RequestMapping reqMappingMethod = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
+					ExceptionHandler exceptionHandler = AnnotatedElementUtils.findMergedAnnotation(method, ExceptionHandler.class);
 					String[] methodProduces = { springDocConfigProperties.getDefaultProducesMediaType() };
-					if (reqMappingMethod != null)
+					if (exceptionHandler != null && ArrayUtils.isNotEmpty(exceptionHandler.produces()))
+						methodProduces = exceptionHandler.produces();
+					else if (reqMappingMethod != null)
 						methodProduces = reqMappingMethod.produces();
 					MethodParameter methodParameter = new MethodParameter(method, -1);
 					MethodAdviceInfo methodAdviceInfo = new MethodAdviceInfo(method);
@@ -834,7 +837,7 @@ public class GenericResponseService implements ApplicationContextAware {
 	 * @return the exceptions from exception handler
 	 */
 	private Set<Class<?>> getExceptionsFromExceptionHandler(MethodParameter methodParameter) {
-		ExceptionHandler exceptionHandler = methodParameter.getExecutable().getAnnotation(ExceptionHandler.class);
+		ExceptionHandler exceptionHandler = AnnotatedElementUtils.findMergedAnnotation(methodParameter.getExecutable(), ExceptionHandler.class);
 		Set<Class<?>> exceptions = new HashSet<>();
 		if (exceptionHandler != null) {
 			if (exceptionHandler.value().length == 0) {
