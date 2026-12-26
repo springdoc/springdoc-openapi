@@ -19,6 +19,8 @@ package test.org.springdoc.api.v31.app42;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.StringSchema;
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -34,4 +36,9 @@ public class SpringDocApp42Test extends AbstractSpringDocTest {
 			return new OpenAPI().components(new Components().addSchemas("TweetId", new StringSchema()));
 		}
 	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }
