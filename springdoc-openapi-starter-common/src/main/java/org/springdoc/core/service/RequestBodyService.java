@@ -159,7 +159,7 @@ public class RequestBodyService {
 			if (optionalContent.isPresent() && existingContent != null) {
 				Content newContent = optionalContent.get();
 				if (methodAttributes.isMethodOverloaded()) {
-					Arrays.stream(methodAttributes.getMethodProduces()).filter(mediaTypeStr -> (newContent.get(mediaTypeStr) != null)).forEach(mediaTypeStr -> {
+					Arrays.stream(methodAttributes.getMethodConsumes()).filter(mediaTypeStr -> (newContent.get(mediaTypeStr) != null)).forEach(mediaTypeStr -> {
 						if (newContent.get(mediaTypeStr).getSchema() != null)
 							mergeSchema(existingContent, newContent.get(mediaTypeStr).getSchema(), mediaTypeStr);
 					});
