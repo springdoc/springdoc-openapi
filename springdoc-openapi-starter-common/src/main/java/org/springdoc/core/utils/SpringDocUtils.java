@@ -485,17 +485,6 @@ public class SpringDocUtils {
 	/**
 	 * Remove from schema map spring doc utils.
 	 *
-	 * @param clazz the clazz
-	 * @return the spring doc utils
-	 */
-	public SpringDocUtils removeFromSchemaMap(Class<?> clazz) {
-		AdditionalModelsConverter.removeFromSchemaMap(clazz);
-		return this;
-	}
-
-	/**
-	 * Remove from schema map spring doc utils.
-	 *
 	 * @param classes the clazz
 	 * @return the spring doc utils
 	 */
