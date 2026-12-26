@@ -60,6 +60,8 @@ public class HateoasLinksConverter implements ModelConverter {
 			Iterator<ModelConverter> chain
 	) {
 		JavaType javaType = springDocObjectMapper.jsonMapper().constructType(type.getType());
+		if (!chain.hasNext())
+			return null;
 		if (javaType != null && RepresentationModel.class.isAssignableFrom(javaType.getRawClass())) {
 			Schema<?> schema = chain.next().resolve(type, context, chain);
 			if (schema != null) {
@@ -86,7 +88,7 @@ public class HateoasLinksConverter implements ModelConverter {
 			}
 			return schema;
 		}
-		return chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
+		return chain.next().resolve(type, context, chain);
 	}
 
 }

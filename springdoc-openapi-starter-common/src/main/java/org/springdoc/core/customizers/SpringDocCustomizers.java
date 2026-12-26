@@ -77,17 +77,17 @@ public class SpringDocCustomizers implements ApplicationContextAware, Initializi
 	/**
 	 * The Global open api customizers.
 	 */
-	private Optional<Set<GlobalOpenApiCustomizer>> globalOpenApiCustomizers;
+	private final Optional<Set<GlobalOpenApiCustomizer>> globalOpenApiCustomizers;
 
 	/**
 	 * The Global operation customizers.
 	 */
-	private Optional<Set<GlobalOperationCustomizer>> globalOperationCustomizers;
+	private final Optional<Set<GlobalOperationCustomizer>> globalOperationCustomizers;
 
 	/**
 	 * The Global open api method filters.
 	 */
-	private Optional<Set<GlobalOpenApiMethodFilter>> globalOpenApiMethodFilters;
+	private final Optional<Set<GlobalOpenApiMethodFilter>> globalOpenApiMethodFilters;
 
 	/**
 	 * The Optional delegating method parameter customizers.
@@ -149,6 +149,9 @@ public class SpringDocCustomizers implements ApplicationContextAware, Initializi
 		this.optionalDelegatingMethodParameterCustomizers = optionalDelegatingMethodParameterCustomizers;
 		this.parameterCustomizers = parameterCustomizers;
 		this.dataRestRouterOperationCustomizers = Optional.empty();
+		this.globalOpenApiCustomizers = Optional.empty();
+		this.globalOperationCustomizers = Optional.empty();
+		this.globalOpenApiMethodFilters = Optional.empty();
 	}
 
 	/**

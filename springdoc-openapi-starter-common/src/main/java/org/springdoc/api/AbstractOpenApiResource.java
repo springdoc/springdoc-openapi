@@ -38,7 +38,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.Executors;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
@@ -248,14 +247,17 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 		this.springDocCustomizers = springDocCustomizers;
 		this.springDocConfigProperties = springDocConfigProperties;
 		if (springDocConfigProperties.isPreLoadingEnabled()) {
-			if (CollectionUtils.isEmpty(springDocConfigProperties.getPreLoadingLocales())) {
-				Executors.newSingleThreadExecutor().execute(this::getOpenApi);
-			}
-			else {
-				for (String locale : springDocConfigProperties.getPreLoadingLocales()) {
-					Executors.newSingleThreadExecutor().execute(() -> this.getOpenApi(null, Locale.forLanguageTag(locale)));
-				}
-			}
+			// One daemon thread per resource: the builds are serialized by the resource lock anyway,
+			// and an executor per locale left idle non-daemon threads behind.
+			List<String> preLoadingLocales = springDocConfigProperties.getPreLoadingLocales();
+			Thread preLoading = new Thread(() -> {
+				if (CollectionUtils.isEmpty(preLoadingLocales))
+					getOpenApi();
+				else
+					preLoadingLocales.forEach(locale -> getOpenApi(null, Locale.forLanguageTag(locale)));
+			}, "springdoc-preloading-" + groupName);
+			preLoading.setDaemon(true);
+			preLoading.start();
 		}
 	}
 
@@ -369,7 +371,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 				if (OpenApiVersion.OPENAPI_3_1 == springDocConfigProperties.getApiDocs().getVersion()) {
 					openAPI.openapi(OpenApiVersion.OPENAPI_3_1.getVersion());
 					openAPI.specVersion(SpecVersion.V31);
-					calculateWebhooks(openAPI, locale);
+					calculateWebhooks(openAPI, finalLocale);
 				}
 				if (springDocConfigProperties.isDefaultOverrideWithGenericResponse()) {
 					if (!CollectionUtils.isEmpty(mappingsMap))
@@ -385,7 +387,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 				cloudFunctionProviderOptional.ifPresent(cloudFunctionProvider -> {
 							List<RouterOperation> routerOperationList = cloudFunctionProvider.getRouterOperations(openAPI);
 							if (!CollectionUtils.isEmpty(routerOperationList))
-								this.calculatePath(routerOperationList, locale, openAPI);
+								this.calculatePath(routerOperationList, finalLocale, openAPI);
 						}
 				);
 				boolean serversDeclared = !CollectionUtils.isEmpty(openAPI.getServers());
@@ -1322,35 +1324,9 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 		else
 			pathItemObject = new PathItem();
 
-		switch (requestMethod) {
-			case POST:
-				pathItemObject.post(operation);
-				break;
-			case GET:
-				pathItemObject.get(operation);
-				break;
-			case DELETE:
-				pathItemObject.delete(operation);
-				break;
-			case PUT:
-				pathItemObject.put(operation);
-				break;
-			case PATCH:
-				pathItemObject.patch(operation);
-				break;
-			case TRACE:
-				pathItemObject.trace(operation);
-				break;
-			case HEAD:
-				pathItemObject.head(operation);
-				break;
-			case OPTIONS:
-				pathItemObject.options(operation);
-				break;
-			default:
-				// Do nothing here
-				break;
-		}
+		HttpMethod httpMethod = toHttpMethod(requestMethod);
+		if (httpMethod != null)
+			pathItemObject.operation(httpMethod, operation);
 		return pathItemObject;
 	}
 
@@ -1362,37 +1338,28 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @return the existing operation
 	 */
 	private Operation getExistingOperation(Map<HttpMethod, Operation> operationMap, RequestMethod requestMethod) {
-		Operation existingOperation = null;
-		if (!CollectionUtils.isEmpty(operationMap)) {
-			// Get existing operation definition
-			switch (requestMethod) {
-				case GET:
-					existingOperation = operationMap.get(HttpMethod.GET);
-					break;
-				case POST:
-					existingOperation = operationMap.get(HttpMethod.POST);
-					break;
-				case PUT:
-					existingOperation = operationMap.get(HttpMethod.PUT);
-					break;
-				case DELETE:
-					existingOperation = operationMap.get(HttpMethod.DELETE);
-					break;
-				case PATCH:
-					existingOperation = operationMap.get(HttpMethod.PATCH);
-					break;
-				case HEAD:
-					existingOperation = operationMap.get(HttpMethod.HEAD);
-					break;
-				case OPTIONS:
-					existingOperation = operationMap.get(HttpMethod.OPTIONS);
-					break;
-				default:
-					// Do nothing here
-					break;
-			}
-		}
-		return existingOperation;
+		HttpMethod httpMethod = toHttpMethod(requestMethod);
+		return (httpMethod == null || CollectionUtils.isEmpty(operationMap)) ? null : operationMap.get(httpMethod);
+	}
+
+	/**
+	 * Converts a Spring request method to its OpenAPI counterpart.
+	 *
+	 * @param requestMethod the request method
+	 * @return the OpenAPI http method, or null when OpenAPI has none (QUERY)
+	 */
+	private static HttpMethod toHttpMethod(RequestMethod requestMethod) {
+		return switch (requestMethod) {
+			case GET -> HttpMethod.GET;
+			case HEAD -> HttpMethod.HEAD;
+			case POST -> HttpMethod.POST;
+			case PUT -> HttpMethod.PUT;
+			case PATCH -> HttpMethod.PATCH;
+			case DELETE -> HttpMethod.DELETE;
+			case OPTIONS -> HttpMethod.OPTIONS;
+			case TRACE -> HttpMethod.TRACE;
+			default -> null;
+		};
 	}
 
 	/**
@@ -1426,9 +1393,16 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @param locale the locale
 	 */
 	protected void initOpenAPIBuilder(Locale locale) {
-		locale = selectLocale(locale);
-		if (openAPIService.getCachedOpenAPI(locale) != null && springDocConfigProperties.isCacheDisabled()) {
-			openAPIService = openAPIBuilderObjectFactory.getObject();
+		Locale selectedLocale = selectLocale(locale);
+		// under the lock: getOpenApi reads openAPIService several times while building
+		reentrantLock.lock();
+		try {
+			if (openAPIService.getCachedOpenAPI(selectedLocale) != null && springDocConfigProperties.isCacheDisabled()) {
+				openAPIService = openAPIBuilderObjectFactory.getObject();
+			}
+		}
+		finally {
+			reentrantLock.unlock();
 		}
 	}
 

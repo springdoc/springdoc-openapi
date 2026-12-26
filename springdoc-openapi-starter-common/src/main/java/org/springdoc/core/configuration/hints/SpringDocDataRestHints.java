@@ -42,9 +42,7 @@ public class SpringDocDataRestHints implements RuntimeHintsRegistrar {
 			"org.springframework.data.rest.webmvc.RepositoryPropertyReferenceController",
 			"org.springframework.data.rest.webmvc.RepositorySearchController",
 			"org.springframework.data.rest.webmvc.RepositorySchemaController",
-			"org.springframework.data.rest.webmvc.RepositoryEntityController",
-			"org.springdoc.webflux.core.fn.SpringdocRouteBuilder",
-			"org.springdoc.webflux.core.visitor.RouterFunctionVisitor"
+			"org.springframework.data.rest.webmvc.RepositoryEntityController"
 	};
 
 	@Override

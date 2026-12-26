@@ -65,6 +65,7 @@ import static java.util.Collections.singletonList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -254,6 +255,36 @@ class AbstractOpenApiResourceTest {
 		OpenAPI after = resource.getOpenApi(serverBaseUrl, locale);
 
 		assertThat(after.getServers().get(0).getUrl(), is(customUrl));
+	}
+
+	@Test
+	void preLoadingUsesOneDaemonThreadForAllLocales() throws InterruptedException {
+		when(openAPIService.getCachedOpenAPI(any())).thenCallRealMethod();
+		doAnswer(new CallsRealMethods()).when(openAPIService).setCachedOpenAPI(any(), any());
+
+		SpringDocConfigProperties properties = new SpringDocConfigProperties();
+		properties.setPreLoadingEnabled(true);
+		properties.setPreLoadingLocales(List.of("en", "fr"));
+
+		resource = new EmptyPathsOpenApiResource(
+				GROUP_NAME,
+				openAPIBuilderObjectFactory,
+				requestBuilder,
+				responseBuilder,
+				operationParser,
+				properties,
+				springDocProviders, new SpringDocCustomizers(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty())
+		);
+
+		List<Thread> preLoadingThreads = Thread.getAllStackTraces().keySet().stream()
+				.filter(thread -> thread.getName().equals("springdoc-preloading-" + GROUP_NAME))
+				.toList();
+		preLoadingThreads.forEach(thread -> assertThat(thread.isDaemon(), is(true)));
+		for (Thread thread : preLoadingThreads)
+			thread.join(5_000);
+
+		assertThat(openAPIService.getCachedOpenAPI(Locale.ENGLISH), notNullValue());
+		assertThat(openAPIService.getCachedOpenAPI(Locale.FRENCH), notNullValue());
 	}
 
 	@Test

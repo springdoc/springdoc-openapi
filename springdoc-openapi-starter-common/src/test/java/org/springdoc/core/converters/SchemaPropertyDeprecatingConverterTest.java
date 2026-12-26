@@ -25,6 +25,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.utils.SpringDocUtils;
@@ -108,6 +110,15 @@ class SchemaPropertyDeprecatingConverterTest {
 		catch (ReflectiveOperationException e) {
 			throw new IllegalStateException(e);
 		}
+	}
+
+	@Test
+	void deprecatedPropertyWithUnresolvedSchemaDoesNotFail() throws NoSuchMethodException {
+		Annotation deprecated = TestEndpoint.class.getMethod("endpoint").getAnnotation(Deprecated.class);
+		AnnotatedType type = new AnnotatedType(String.class).schemaProperty(true).ctxAnnotations(new Annotation[] { deprecated });
+		ModelConverter unresolved = (annotatedType, context, chain) -> null;
+
+		assertNull(new SchemaPropertyDeprecatingConverter().resolve(type, null, List.of(unresolved).iterator()));
 	}
 
 	static class TestEndpoint {

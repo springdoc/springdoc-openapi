@@ -19,10 +19,10 @@ package org.springdoc.core.providers;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import com.github.therapi.runtimejavadoc.ClassJavadoc;
@@ -52,7 +52,7 @@ public class SpringDocJavadocProvider implements JavadocProvider {
     /**
      * The Class javadoc cache.
      */
-    private final Map<Class<?>, ClassJavadoc> classJavadocCache = new HashMap<>();
+    private final Map<Class<?>, ClassJavadoc> classJavadocCache = new ConcurrentHashMap<>();
 
 
 	/**
@@ -173,13 +173,7 @@ public class SpringDocJavadocProvider implements JavadocProvider {
 	}
 
     private ClassJavadoc getJavadoc(Class<?> cl) {
-        ClassJavadoc classJavadoc = classJavadocCache.get(cl);
-        if (classJavadoc != null) {
-            return classJavadoc;
-        }
-        classJavadoc = RuntimeJavadoc.getJavadoc(cl);
-        classJavadocCache.put(cl, classJavadoc);
-        return classJavadoc;
+        return classJavadocCache.computeIfAbsent(cl, RuntimeJavadoc::getJavadoc);
     }
 
     private MethodJavadoc getJavadoc(Method method) {

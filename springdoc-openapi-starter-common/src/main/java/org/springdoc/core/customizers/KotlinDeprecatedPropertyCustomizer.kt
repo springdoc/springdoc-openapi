@@ -24,7 +24,6 @@ import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.media.Schema
 import org.springdoc.core.providers.ObjectMapperProvider
 import kotlin.reflect.full.findAnnotation
-import kotlin.reflect.full.hasAnnotation
 import kotlin.reflect.full.memberProperties
 
 /**
@@ -44,33 +43,27 @@ class KotlinDeprecatedPropertyCustomizer(
 		// Resolve the next model in the chain
 		val resolvedSchema = chain.next().resolve(type, context, chain)
 
-		val javaType: JavaType =
-			objectMapperProvider.jsonMapper().constructType(type.type)
-		if (javaType.rawClass.packageName.startsWith("java.")) {
+		if (resolvedSchema?.`$ref` == null) return resolvedSchema
+		val javaType: JavaType = objectMapperProvider.jsonMapper().constructType(type.type)
+		if (!javaType.rawClass.isAnnotationPresent(Metadata::class.java)) return resolvedSchema
+		val deprecatedProperties = try {
+			javaType.rawClass.kotlin.memberProperties
+				.mapNotNull { prop -> prop.findAnnotation<Deprecated>()?.let { prop.name to it } }
+				.toMap()
+		} catch (_: Exception) {
+			return resolvedSchema
+		} catch (_: LinkageError) {
 			return resolvedSchema
 		}
-		
-		val kotlinClass = javaType.rawClass.kotlin
-
-		// Check each property of the class
-		for (prop in kotlinClass.memberProperties) {
-			val deprecatedAnnotation = prop.findAnnotation<Deprecated>()
-			prop.hasAnnotation<Deprecated>()
-			if (deprecatedAnnotation != null) {
-				val fieldName = prop.name
-				if (resolvedSchema!=null && resolvedSchema.`$ref` != null) {
-					val schema =
-						context.getDefinedModels()[resolvedSchema.`$ref`.substring(
-							Components.COMPONENTS_SCHEMAS_REF.length
-						)]
-					schema?.properties?.get(fieldName)?.deprecated = true
-					if (deprecatedAnnotation.message.isNotBlank()) {
-						schema?.properties?.get(fieldName)?.description =
-							schema?.properties?.get(fieldName)?.description?.takeIf { it.isNotBlank() }
-								?: deprecatedAnnotation.message
-					}
-				}
-			}
+		if (deprecatedProperties.isEmpty()) return resolvedSchema
+		val schema = context.definedModels[resolvedSchema.`$ref`.substring(Components.COMPONENTS_SCHEMAS_REF.length)]
+			?: return resolvedSchema
+		val jsonNames = KotlinPropertySupport.jsonNames(objectMapperProvider, javaType)
+		deprecatedProperties.forEach { (kotlinName, deprecated) ->
+			val property = schema.properties?.get(jsonNames[kotlinName] ?: kotlinName) ?: return@forEach
+			property.deprecated = true
+			if (deprecated.message.isNotBlank() && property.description.isNullOrBlank())
+				property.description = deprecated.message
 		}
 		return resolvedSchema
 	}

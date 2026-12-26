@@ -158,7 +158,7 @@ public class RequestBodyService {
 			if (optionalContent.isPresent() && existingContent != null) {
 				Content newContent = optionalContent.get();
 				if (methodAttributes.isMethodOverloaded()) {
-					for (String mediaTypeStr : methodAttributes.getMethodProduces()) {
+					for (String mediaTypeStr : methodAttributes.getMethodConsumes()) {
 						io.swagger.v3.oas.models.media.MediaType mediaType = newContent.get(mediaTypeStr);
 						if (mediaType != null && mediaType.getSchema() != null)
 							mergeSchema(existingContent, mediaType.getSchema(), mediaTypeStr);
