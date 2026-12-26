@@ -20,6 +20,8 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Contact;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.info.License;
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -56,4 +58,9 @@ public class SpringDocApp15Test extends AbstractSpringDocTest {
 			)
 	))
 	static class SpringDocTestApp {}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }
