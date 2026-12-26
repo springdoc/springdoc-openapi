@@ -67,7 +67,7 @@ class McpToolGroupTest {
 	void userToolsGroupedUnderUsersTag() {
 		List<McpToolInfo> tools = dashboardController.listTools();
 		Map<String, String> toolGroups = tools.stream()
-			.collect(Collectors.toMap(McpToolInfo::getName, t -> t.getGroup() != null ? t.getGroup() : ""));
+			.collect(Collectors.toMap(McpToolInfo::name, t -> t.group() != null ? t.group() : ""));
 
 		assertThat(toolGroups.get("list_users")).isEqualTo("Users");
 		assertThat(toolGroups.get("get_user_by_id")).isEqualTo("Users");
@@ -80,7 +80,7 @@ class McpToolGroupTest {
 	void productToolsGroupedUnderProductsTag() {
 		List<McpToolInfo> tools = dashboardController.listTools();
 		Map<String, String> toolGroups = tools.stream()
-			.collect(Collectors.toMap(McpToolInfo::getName, t -> t.getGroup() != null ? t.getGroup() : ""));
+			.collect(Collectors.toMap(McpToolInfo::name, t -> t.group() != null ? t.group() : ""));
 
 		assertThat(toolGroups.get("list_products")).isEqualTo("Products");
 		assertThat(toolGroups.get("create_product")).isEqualTo("Products");

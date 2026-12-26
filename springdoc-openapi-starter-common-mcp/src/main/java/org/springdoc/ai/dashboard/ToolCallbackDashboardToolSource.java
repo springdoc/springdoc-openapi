@@ -59,13 +59,11 @@ public class ToolCallbackDashboardToolSource implements McpDashboardToolSource {
 				if (callback instanceof OpenApiToolCallback openApiToolCallback) {
 					List<String> tags = openApiToolCallback.getTags();
 					String group = (tags != null && !tags.isEmpty()) ? tags.get(0) : null;
-					McpToolInfo info = new McpToolInfo(openApiToolCallback.getToolDefinition().name(),
+					tools.add(new McpToolInfo(openApiToolCallback.getToolDefinition().name(),
 							openApiToolCallback.getToolDefinition().description(),
 							openApiToolCallback.getToolDefinition().inputSchema(),
-							openApiToolCallback.getMethod().name(), openApiToolCallback.getPath(), group);
-					info.setSafe(openApiToolCallback.isSafe());
-					info.setRequiresApproval(openApiToolCallback.isRequiresApproval());
-					tools.add(info);
+							openApiToolCallback.getMethod().name(), openApiToolCallback.getPath(), group,
+							openApiToolCallback.isSafe(), openApiToolCallback.isRequiresApproval()));
 				}
 				else {
 					String description = callback.getToolDefinition().description();
@@ -112,10 +110,7 @@ public class ToolCallbackDashboardToolSource implements McpDashboardToolSource {
 					}
 					catch (OpenApiToolCallback.HumanApprovalRequiredException ex) {
 						long duration = System.currentTimeMillis() - start;
-						McpToolExecutionResponse response = new McpToolExecutionResponse(false, null, ex.getMessage(),
-								duration, 0);
-						response.setRequiresApproval(true);
-						return response;
+						return new McpToolExecutionResponse(false, null, ex.getMessage(), duration, 0, true);
 					}
 					catch (Exception ex) {
 						long duration = System.currentTimeMillis() - start;
