@@ -255,8 +255,8 @@ public class SchemaUtils {
 			return;
 		}
 		removeComposingConstraints(annotations).forEach(anno -> {
-			String annotationName = anno.annotationType().getSimpleName();
-			if (annotationName.equals(Positive.class.getSimpleName())) {
+			Class<? extends Annotation> annotationType = anno.annotationType();
+			if (annotationType == Positive.class) {
 				if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
 					schema.setExclusiveMinimumValue(BigDecimal.ZERO);
 				}
@@ -265,13 +265,13 @@ public class SchemaUtils {
 					schema.setExclusiveMinimum(true);
 				}
 			}
-			if (annotationName.equals(PositiveOrZero.class.getSimpleName())) {
+			if (annotationType == PositiveOrZero.class) {
 				schema.setMinimum(BigDecimal.ZERO);
 			}
-			if (annotationName.equals(NegativeOrZero.class.getSimpleName())) {
+			if (annotationType == NegativeOrZero.class) {
 				schema.setMaximum(BigDecimal.ZERO);
 			}
-			if (annotationName.equals(Negative.class.getSimpleName())) {
+			if (annotationType == Negative.class) {
 				if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
 					schema.setExclusiveMaximumValue(BigDecimal.ZERO);
 				}
@@ -280,13 +280,13 @@ public class SchemaUtils {
 					schema.setExclusiveMaximum(true);
 				}
 			}
-			if (annotationName.equals(Min.class.getSimpleName())) {
+			if (annotationType == Min.class) {
 				schema.setMinimum(BigDecimal.valueOf(((Min) anno).value()));
 			}
-			if (annotationName.equals(Max.class.getSimpleName())) {
+			if (annotationType == Max.class) {
 				schema.setMaximum(BigDecimal.valueOf(((Max) anno).value()));
 			}
-			if (annotationName.equals(DecimalMin.class.getSimpleName())) {
+			if (annotationType == DecimalMin.class) {
 				DecimalMin min = (DecimalMin) anno;
 				BigDecimal minValue = new BigDecimal(min.value());
 				if (min.inclusive()) {
@@ -300,7 +300,7 @@ public class SchemaUtils {
 					schema.setExclusiveMinimum(true);
 				}
 			}
-			if (annotationName.equals(DecimalMax.class.getSimpleName())) {
+			if (annotationType == DecimalMax.class) {
 				DecimalMax max = (DecimalMax) anno;
 				BigDecimal maxValue = new BigDecimal(max.value());
 				if (max.inclusive()) {
@@ -314,7 +314,7 @@ public class SchemaUtils {
 					schema.setExclusiveMaximum(true);
 				}
 			}
-			if (annotationName.equals(Size.class.getSimpleName())) {
+			if (annotationType == Size.class) {
 				String type = schema.getType();
 				if (type == null && schema.getTypes() != null && schema.getTypes().size() == 1)
 					type = schema.getTypes().iterator().next();
@@ -327,7 +327,7 @@ public class SchemaUtils {
 					schema.setMaxLength(((Size) anno).max());
 				}
 			}
-			if (annotationName.equals(Pattern.class.getSimpleName())) {
+			if (annotationType == Pattern.class) {
 				schema.setPattern(((Pattern) anno).regexp());
 			}
 			if (anno.annotationType().getName().equals(HIBERNATE_VALIDATOR_RANGE)) {
