@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:9288/test",
+      "url": "http://localhost:${local.management.port}/test",
       "description": "Generated server url"
     }
   ],

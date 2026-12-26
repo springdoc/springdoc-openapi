@@ -21,18 +21,16 @@ import test.org.springdoc.webmvc.scalar.AbstractSpringDocActuatorTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
 
 import static org.springdoc.scalar.ScalarConstants.SCALAR_DEFAULT_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
-@DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "spring.jackson.property-naming-strategy=UPPER_CAMEL_CASE", "springdoc.show-actuator=true",
 				"management.endpoints.web.base-path=/management",
-				"server.servlet.context-path="+ SpringDocApp4Test.CONTEXT_PATH, "management.server.port=9401", "management.server.base-path="+ SpringDocApp4Test.CONTEXT_PATH })
+				"server.servlet.context-path="+ SpringDocApp4Test.CONTEXT_PATH, "management.server.port=0", "management.server.base-path="+ SpringDocApp4Test.CONTEXT_PATH })
 public class SpringDocApp4Test extends AbstractSpringDocActuatorTest {
 
 	static final String CONTEXT_PATH = "/demo/api";

@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -35,6 +36,9 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @ActiveProfiles("test")
 @TestPropertySource(properties = "springdoc.api-docs.version=openapi_3_0")
 public abstract class AbstractCommonTest {
+
+	@Autowired
+	private Environment environment;
 
 	protected static final Logger LOGGER = LoggerFactory.getLogger(AbstractCommonTest.class);
 
@@ -49,10 +53,21 @@ public abstract class AbstractCommonTest {
 			for (String line : lines) {
 				sb.append(line).append("\n");
 			}
-			return sb.toString();
+			return resolvePorts(sb.toString());
 		}
 		catch (Exception e) {
 			throw new RuntimeException("Failed to read file: " + fileName, e);
 		}
+	}
+
+	/**
+	 * Replaces the port placeholders of an expected result with the ports the test server got.
+	 *
+	 * @param content the expected result
+	 * @return the expected result with the actual ports
+	 */
+	private String resolvePorts(String content) {
+		return content.replace("${local.server.port}", environment.getProperty("local.server.port", ""))
+				.replace("${local.management.port}", environment.getProperty("local.management.port", ""));
 	}
 }

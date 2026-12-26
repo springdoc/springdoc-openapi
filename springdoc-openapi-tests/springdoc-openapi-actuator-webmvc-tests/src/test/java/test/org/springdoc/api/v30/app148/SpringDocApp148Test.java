@@ -28,11 +28,10 @@ import org.springframework.web.client.HttpClientErrorException;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*",
 				"springdoc.show-actuator=true",
-				"management.server.port=9298",
-				"server.port=6276",
+				"management.server.port=0",
 				"server.servlet.context-path=/toto",
 				"springdoc.use-management-port=true",
 				"spring.mvc.servlet.path=/titi",

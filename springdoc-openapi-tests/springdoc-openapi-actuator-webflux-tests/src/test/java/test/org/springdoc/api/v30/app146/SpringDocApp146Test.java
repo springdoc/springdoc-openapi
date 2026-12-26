@@ -25,11 +25,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.ComponentScan;
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*",
-				"server.port=62386",
 				"springdoc.show-actuator=true",
-				"management.server.port=9286",
+				"management.server.port=0",
 				"management.endpoints.web.exposure.exclude=functions, shutdown",
 				"management.server.base-path=/test",
 				"management.endpoints.web.base-path=/application" })

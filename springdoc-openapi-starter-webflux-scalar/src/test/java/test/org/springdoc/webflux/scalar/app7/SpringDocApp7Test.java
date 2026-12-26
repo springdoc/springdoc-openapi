@@ -29,11 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springdoc.scalar.ScalarConstants.SCALAR_DEFAULT_PATH;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*",
-				"server.port=9522",
 				"springdoc.show-actuator=true",
-				"management.server.port=9596",
+				"management.server.port=0",
 				"management.server.base-path=/test",
 				"management.endpoints.web.base-path=/application" })
 class SpringDocApp7Test extends AbstractSpringDocActuatorTest {

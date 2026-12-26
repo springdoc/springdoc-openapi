@@ -26,9 +26,8 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import static org.springframework.util.AntPathMatcher.DEFAULT_PATH_SEPARATOR;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
-		properties = { "server.port=9519",
-				"scalar.path="+ DEFAULT_PATH_SEPARATOR })
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
+		properties = { "scalar.path="+ DEFAULT_PATH_SEPARATOR })
 class SpringDocApp8Test extends AbstractCommonTest {
 
 	@Test

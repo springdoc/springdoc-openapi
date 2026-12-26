@@ -28,10 +28,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "spring.webflux.base-path=/test",
-				"scalar.path=/",
-				"server.port=9529" })
+				"scalar.path=/" })
 class SpringDocApp10Test extends AbstractSpringDocActuatorTest {
 
 	@Test

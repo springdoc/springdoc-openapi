@@ -31,10 +31,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.web.reactive.function.client.WebClient;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "spring.webflux.base-path=/test",
-				"springdoc.swagger-ui.use-root-path=true",
-				"server.port=9229" })
+				"springdoc.swagger-ui.use-root-path=true" })
 class SpringDocApp23Test extends AbstractCommonTest {
 
 	@LocalServerPort
