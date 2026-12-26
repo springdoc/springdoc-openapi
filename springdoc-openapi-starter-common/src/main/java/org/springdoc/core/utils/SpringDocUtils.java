@@ -69,6 +69,13 @@ public class SpringDocUtils {
 	 * The constant LOGGER.
 	 */
 	private static final Logger LOGGER = LoggerFactory.getLogger(SpringDocUtils.class);
+
+	/**
+	 * The types documented as strings when {@code springdoc.enable-extra-schemas} is on.
+	 */
+	private static final List<String> EXTRA_SCHEMA_CLASS_NAMES = List.of("java.time.YearMonth", "java.time.MonthDay",
+			"java.time.Year", "java.time.Period", "java.time.ZoneId", "java.time.ZoneOffset", "java.util.TimeZone",
+			"java.nio.charset.Charset", "java.util.Locale");
 	
 	/**
 	 * Instantiates a new Spring doc utils.
@@ -556,15 +563,7 @@ public class SpringDocUtils {
 	 * @return the spring doc utils
 	 */
 	public SpringDocUtils initExtraSchemas() {
-		customClasses().put("java.time.YearMonth", PrimitiveType.STRING);
-		customClasses().put("java.time.MonthDay", PrimitiveType.STRING);
-		customClasses().put("java.time.Year", PrimitiveType.STRING);
-		customClasses().put("java.time.Period", PrimitiveType.STRING);
-		customClasses().put("java.time.ZoneId", PrimitiveType.STRING);
-		customClasses().put("java.time.ZoneOffset", PrimitiveType.STRING);
-		customClasses().put("java.util.TimeZone", PrimitiveType.STRING);
-		customClasses().put("java.util.Charset", PrimitiveType.STRING);
-		customClasses().put("java.util.Locale", PrimitiveType.STRING);
+		EXTRA_SCHEMA_CLASS_NAMES.forEach(className -> customClasses().put(className, PrimitiveType.STRING));
 		return this;
 	}
 
@@ -574,15 +573,7 @@ public class SpringDocUtils {
 	 * @return the spring doc utils
 	 */
 	public SpringDocUtils resetExtraSchemas() {
-		customClasses().remove("java.time.YearMonth");
-		customClasses().remove("java.time.MonthDay");
-		customClasses().remove("java.time.Year");
-		customClasses().remove("java.time.Period");
-		customClasses().remove("java.time.ZoneId");
-		customClasses().remove("java.time.ZoneOffset");
-		customClasses().remove("java.util.TimeZone");
-		customClasses().remove("java.util.Charset");
-		customClasses().remove("java.util.Locale");
+		EXTRA_SCHEMA_CLASS_NAMES.forEach(customClasses()::remove);
 		return this;
 	}
 
