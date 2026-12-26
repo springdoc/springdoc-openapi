@@ -323,10 +323,11 @@ public class OperationService {
 		if (apiResponsesOp == null)
 			SpringDocAnnotationsUtils.getContent(response.content(),
 							classProduces == null ? new String[0] : classProduces,
-							methodProduces == null ? new String[0] : methodProduces, null, components, null, propertyResolverUtils.isOpenapi31())
+							methodProduces == null ? new String[0] : methodProduces, null, components, null, propertyResolverUtils.isOpenapi31(),
+							propertyResolverUtils, methodAttributes.getLocale())
 					.ifPresent(apiResponseObject::content);
 		else
-			GenericResponseService.buildContentFromDoc(components, apiResponsesOp, methodAttributes, response, apiResponseObject, propertyResolverUtils.isOpenapi31());
+			GenericResponseService.buildContentFromDoc(components, apiResponsesOp, methodAttributes, response, apiResponseObject, propertyResolverUtils.isOpenapi31(), propertyResolverUtils);
 	}
 
 	/**

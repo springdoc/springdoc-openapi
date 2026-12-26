@@ -653,7 +653,7 @@ public class OpenAPIService implements ApplicationContextAware {
 		);
 		// OpenApiDefinition extensions
 		if (apiDef.extensions().length > 0) {
-			openAPI.setExtensions(AnnotationsUtils.getExtensions(isOpenapi3, apiDef.extensions()));
+			openAPI.setExtensions(propertyResolverUtils.resolveExtensions(locale, apiDef.extensions()));
 		}
 	}
 

@@ -170,11 +170,31 @@ public class GenericResponseService implements ApplicationContextAware {
 			MethodAttributes methodAttributes,
 			io.swagger.v3.oas.annotations.responses.ApiResponse apiResponseAnnotation,
 			ApiResponse apiResponse, boolean openapi31) {
+		buildContentFromDoc(components, apiResponsesOp, methodAttributes, apiResponseAnnotation, apiResponse, openapi31, null);
+	}
+
+	/**
+	 * Build content from doc, resolving the properties of the extensions of each content as
+	 * configured by {@code springdoc.api-docs.resolve-extensions-properties}.
+	 *
+	 * @param components             the components
+	 * @param apiResponsesOp         the api responses op
+	 * @param methodAttributes       the method attributes
+	 * @param apiResponseAnnotation the api response annotations
+	 * @param apiResponse            the api response
+	 * @param openapi31              the openapi 31
+	 * @param propertyResolverUtils  the property resolver utils, or null to keep the extensions unresolved
+	 */
+	public static void buildContentFromDoc(Components components, ApiResponses apiResponsesOp,
+			MethodAttributes methodAttributes,
+			io.swagger.v3.oas.annotations.responses.ApiResponse apiResponseAnnotation,
+			ApiResponse apiResponse, boolean openapi31, PropertyResolverUtils propertyResolverUtils) {
 
 		methodAttributes.putUseReturnTypeSchema(apiResponseAnnotation.responseCode(), apiResponseAnnotation.useReturnTypeSchema());
 		io.swagger.v3.oas.annotations.media.Content[] contentdoc = apiResponseAnnotation.content();
 		Optional<Content> optionalContent = getContent(contentdoc, new String[0],
-				methodAttributes.getMethodProduces(), null, components, methodAttributes.getJsonViewAnnotation(), openapi31);
+				methodAttributes.getMethodProduces(), null, components, methodAttributes.getJsonViewAnnotation(), openapi31,
+				propertyResolverUtils, methodAttributes.getLocale());
 		if (apiResponsesOp.containsKey(apiResponseAnnotation.responseCode())) {
 			// Merge with the existing content
 			Content existingContent = apiResponsesOp.get(apiResponseAnnotation.responseCode()).getContent();
@@ -407,7 +427,7 @@ public class GenericResponseService implements ApplicationContextAware {
 					continue;
 				}
 				apiResponse.setDescription(propertyResolverUtils.resolve(apiResponseAnnotation.description(), methodAttributes.getLocale()));
-				buildContentFromDoc(components, apiResponsesOp, methodAttributes, apiResponseAnnotation, apiResponse, openapi31);
+				buildContentFromDoc(components, apiResponsesOp, methodAttributes, apiResponseAnnotation, apiResponse, openapi31, propertyResolverUtils);
 				propertyResolverUtils.resolveExtensions(locale, apiResponseAnnotation.extensions()).forEach(apiResponse::addExtension);
 				SpringDocAnnotationsUtils.getHeaders(apiResponseAnnotation.headers(), components, methodAttributes.getJsonViewAnnotation(), openapi31)
 						.ifPresent(apiResponse::headers);
