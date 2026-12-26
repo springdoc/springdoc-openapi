@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 import tools.jackson.databind.BeanDescription;
 import io.swagger.v3.core.converter.ModelConverter;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.filter.SpecFilter;
 import io.swagger.v3.core.jackson.ApiResponsesSerializer;
 import io.swagger.v3.core.jackson.PathsSerializer;
@@ -68,7 +69,6 @@ import io.swagger.v3.oas.models.parameters.QueryParameter;
 import io.swagger.v3.oas.models.security.Scopes;
 import io.swagger.v3.oas.models.servers.ServerVariables;
 import org.apache.commons.lang3.reflect.FieldUtils;
-import org.springdoc.core.properties.SpringDocConfigProperties.ModelConverters;
 import org.springdoc.core.properties.SwaggerUiConfigProperties;
 
 import org.springframework.aot.hint.MemberCategory;
@@ -103,7 +103,7 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 			io.swagger.v3.oas.models.media.Schema.class,
 			io.swagger.v3.oas.models.media.Content.class,
 			io.swagger.v3.oas.models.media.ArraySchema.class,
-			io.swagger.v3.oas.models.media.JsonSchema.class,
+			JsonSchema.class,
 			io.swagger.v3.oas.models.responses.ApiResponse.class,
 			io.swagger.v3.oas.models.responses.ApiResponses.class,
 			io.swagger.v3.oas.models.ExternalDocumentation.class,
@@ -163,8 +163,6 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 			OpenAPI31Mixin.class,
 			Discriminator31Mixin.class,
 			Info31Mixin.class,
-			Schema31Mixin.TypeSerializer.class,
-			JsonSchema.class,
 			//springdoc classes
 			org.springdoc.core.annotations.ParameterObject.class,
 			org.springdoc.core.converters.models.Pageable.class,
@@ -200,7 +198,7 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 						)));
 
 		//springdoc
-		hints.reflection().registerField(FieldUtils.getDeclaredField(io.swagger.v3.core.converter.ModelConverters.class, "converters", true));
+		hints.reflection().registerField(FieldUtils.getDeclaredField(ModelConverters.class, "converters", true));
 		hints.reflection().registerType(org.springdoc.core.utils.Constants.class, hint -> hint.withMembers(MemberCategory.ACCESS_DECLARED_FIELDS));
 		hints.resources().registerPattern(SwaggerUiConfigProperties.SPRINGDOC_CONFIG_PROPERTIES)
 				.registerPattern(SwaggerUiConfigProperties.SWAGGER_UI_WEBJAR_POM_PROPERTIES)
