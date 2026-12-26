@@ -24,6 +24,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +33,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 @TestPropertySource(properties = "springdoc.api-docs.version=openapi_3_0")
 public abstract class AbstractCommonTest {
+
+	@Autowired
+	private Environment environment;
 
 	@Autowired
 	protected MockMvc mockMvc;
@@ -44,10 +48,21 @@ public abstract class AbstractCommonTest {
 			for (String line : lines) {
 				sb.append(line).append("\n");
 			}
-			return sb.toString();
+			return resolvePorts(sb.toString());
 		}
 		catch (Exception e) {
 			throw new RuntimeException("Failed to read file: " + fileName, e);
 		}
+	}
+
+	/**
+	 * Replaces the port placeholders of an expected result with the ports the test server got.
+	 *
+	 * @param content the expected result
+	 * @return the expected result with the actual ports
+	 */
+	private String resolvePorts(String content) {
+		return content.replace("${local.server.port}", environment.getProperty("local.server.port", ""))
+				.replace("${local.management.port}", environment.getProperty("local.management.port", ""));
 	}
 }

@@ -32,7 +32,7 @@ import static org.springdoc.scalar.ScalarConstants.SCALAR_DEFAULT_PATH;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*",
 				"springdoc.use-management-port=true",
-				"management.server.port=9592",
+				"management.server.port=0",
 				"management.endpoints.web.base-path="+ SpringDocApp4Test.ACTUATOR_BASE_PATH })
 class SpringDocApp4Test extends AbstractSpringDocActuatorTest {
 

@@ -29,6 +29,7 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -44,6 +45,9 @@ import static org.springframework.util.AntPathMatcher.DEFAULT_PATH_SEPARATOR;
 @ActiveProfiles("test")
 @SpringBootTest
 public abstract class AbstractCommonTest {
+
+	@Autowired
+	private Environment environment;
 
 	@Autowired
 	protected WebTestClient webTestClient;
@@ -104,11 +108,22 @@ public abstract class AbstractCommonTest {
 			for (String line : lines) {
 				sb.append(line).append("\n");
 			}
-			return sb.toString();
+			return resolvePorts(sb.toString());
 		}
 		catch (Exception e) {
 			throw new RuntimeException("Failed to read file: " + fileName, e);
 		}
+	}
+
+	/**
+	 * Replaces the port placeholders of an expected result with the ports the test server got.
+	 *
+	 * @param content the expected result
+	 * @return the expected result with the actual ports
+	 */
+	private String resolvePorts(String content) {
+		return content.replace("${local.server.port}", environment.getProperty("local.server.port", ""))
+				.replace("${local.management.port}", environment.getProperty("local.management.port", ""));
 	}
 
 	protected static String getScalarJsPath(String requestPath) {

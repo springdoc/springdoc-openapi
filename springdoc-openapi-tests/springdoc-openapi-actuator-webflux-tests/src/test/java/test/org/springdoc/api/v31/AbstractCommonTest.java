@@ -27,6 +27,7 @@ import org.springdoc.core.utils.Constants;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.EntityExchangeResult;
@@ -39,6 +40,12 @@ import static org.skyscreamer.jsonassert.JSONAssert.assertEquals;
 @TestPropertySource(properties = { "management.endpoints.enabled-by-default=false" })
 public abstract class AbstractCommonTest {
 
+	@Autowired
+	private Environment environment;
+
+	/**
+	 * The constant LOGGER.
+	 */
 	protected static final Logger LOGGER = LoggerFactory.getLogger(AbstractCommonTest.class);
 
 	@Autowired
@@ -48,13 +55,31 @@ public abstract class AbstractCommonTest {
 		try {
 			Path path = Paths.get(AbstractCommonTest.class.getClassLoader().getResource(fileName).toURI());
 			byte[] fileBytes = Files.readAllBytes(path);
-			return new String(fileBytes, StandardCharsets.UTF_8);
+			return resolvePorts(new String(fileBytes, StandardCharsets.UTF_8));
 		}
 		catch (Exception e) {
 			throw new RuntimeException("Failed to read file: " + fileName, e);
 		}
 	}
 
+	/**
+	 * Replaces the port placeholders of an expected result with the ports the test server got.
+	 *
+	 * @param content the expected result
+	 * @return the expected result with the actual ports
+	 */
+	private String resolvePorts(String content) {
+		return content.replace("${local.server.port}", environment.getProperty("local.server.port", ""))
+				.replace("${local.management.port}", environment.getProperty("local.management.port", ""));
+	}
+
+	/**
+	 * Test app.
+	 *
+	 * @param testId    the test id
+	 * @param groupName the group name
+	 * @throws Exception the exception
+	 */
 	protected void testApp(String testId, String groupName) throws Exception {
 		String result = null;
 		try {

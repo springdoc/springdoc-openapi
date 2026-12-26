@@ -33,9 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.skyscreamer.jsonassert.JSONAssert.assertEquals;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
-		properties = { "server.port=9219",
-				"springdoc.swagger-ui.path=/" })
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
+		properties = { "springdoc.swagger-ui.path=/" })
 class SpringDocApp19Test extends AbstractCommonTest {
 
 	@LocalServerPort
