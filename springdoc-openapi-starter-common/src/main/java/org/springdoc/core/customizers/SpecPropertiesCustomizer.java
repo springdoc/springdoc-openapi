@@ -19,6 +19,7 @@ package org.springdoc.core.customizers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -33,11 +34,8 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.security.OAuthFlows;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import io.swagger.v3.oas.models.security.SecurityScheme.In;
-import io.swagger.v3.oas.models.security.SecurityScheme.Type;
 import org.apache.commons.lang3.StringUtils;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 
@@ -229,22 +227,27 @@ public class SpecPropertiesCustomizer implements GlobalOpenApiCustomizer {
 	 */
 	private void customizeComponents(OpenAPI openApi, Components componentsProperties) {
 		Components components = openApi.getComponents();
-		if (components == null || CollectionUtils.isEmpty(components.getSchemas())) {
+		if (components == null) {
 			openApi.components(componentsProperties);
+			return;
 		}
-		else {
-			Map<String, Schema> schemaMap = components.getSchemas();
-			schemaMap.forEach((key, schema) -> {
-				if (!CollectionUtils.isEmpty(componentsProperties.getSchemas())) {
-					Schema schemaProperties = componentsProperties.getSchemas().get(key);
+		Map<String, Schema> schemasProperties = componentsProperties.getSchemas();
+		if (!CollectionUtils.isEmpty(schemasProperties)) {
+			if (CollectionUtils.isEmpty(components.getSchemas())) {
+				components.setSchemas(schemasProperties);
+			}
+			else {
+				components.getSchemas().forEach((key, schema) -> {
+					Schema schemaProperties = schemasProperties.get(key);
 					if (schemaProperties != null) {
 						resolveString(schema::setDescription, schemaProperties::getDescription);
 						Map<String, Schema> properties = schema.getProperties();
-						if (CollectionUtils.isEmpty(properties)) {
+						Map<String, Schema> propertiesProperties = schemaProperties.getProperties();
+						if (CollectionUtils.isEmpty(properties) || CollectionUtils.isEmpty(propertiesProperties)) {
 							return;
 						}
 						properties.forEach((propKey, propSchema) -> {
-							Schema propSchemaProperties = (Schema) schemaProperties.getProperties().get(propKey);
+							Schema propSchemaProperties = propertiesProperties.get(propKey);
 							if (propSchemaProperties != null) {
 								resolveString(propSchema::description, propSchemaProperties::getDescription);
 								resolveString(propSchema::title, propSchemaProperties::getTitle);
@@ -252,29 +255,58 @@ public class SpecPropertiesCustomizer implements GlobalOpenApiCustomizer {
 							}
 						});
 					}
-				}
-			});
-			Map<String, SecurityScheme> securitySchemeMap = components.getSecuritySchemes();
-			if (CollectionUtils.isEmpty(securitySchemeMap)) {
-				components.setSecuritySchemes(componentsProperties.getSecuritySchemes());
-			}
-			else {
-				securitySchemeMap.forEach((key, securityScheme) -> {
-					SecurityScheme securitySchemeToCustomize = components.getSecuritySchemes().get(key);
-					if (securitySchemeToCustomize != null) {
-						resolveString(securitySchemeToCustomize::description, securityScheme::getDescription);
-						resolveString(securitySchemeToCustomize::name, securityScheme::getName);
-						resolveType(securitySchemeToCustomize::type, securityScheme::getType);
-						resolveIn(securitySchemeToCustomize::in, securityScheme::getIn);
-						resolveString(securitySchemeToCustomize::scheme, securityScheme::getScheme);
-						resolveString(securitySchemeToCustomize::bearerFormat, securityScheme::getBearerFormat);
-						resolveString(securitySchemeToCustomize::openIdConnectUrl, securityScheme::getOpenIdConnectUrl);
-						resolveOAuthFlows(securitySchemeToCustomize::flows, securityScheme::getFlows);
-						resolveString(securitySchemeToCustomize::$ref, securityScheme::get$ref);
-					}
 				});
 			}
 		}
+		Map<String, SecurityScheme> securitySchemesProperties = componentsProperties.getSecuritySchemes();
+		if (!CollectionUtils.isEmpty(securitySchemesProperties)) {
+			if (CollectionUtils.isEmpty(components.getSecuritySchemes())) {
+				components.setSecuritySchemes(securitySchemesProperties);
+			}
+			else {
+				securitySchemesProperties.forEach((key, securitySchemeProperties) -> {
+					SecurityScheme securityScheme = components.getSecuritySchemes().get(key);
+					if (securityScheme == null) {
+						components.addSecuritySchemes(key, securitySchemeProperties);
+						return;
+					}
+					resolveString(securityScheme::description, securitySchemeProperties::getDescription);
+					resolveString(securityScheme::name, securitySchemeProperties::getName);
+					resolveNonNull(securityScheme::type, securitySchemeProperties::getType);
+					resolveNonNull(securityScheme::in, securitySchemeProperties::getIn);
+					resolveString(securityScheme::scheme, securitySchemeProperties::getScheme);
+					resolveString(securityScheme::bearerFormat, securitySchemeProperties::getBearerFormat);
+					resolveString(securityScheme::openIdConnectUrl, securitySchemeProperties::getOpenIdConnectUrl);
+					resolveNonNull(securityScheme::flows, securitySchemeProperties::getFlows);
+					resolveString(securityScheme::$ref, securitySchemeProperties::get$ref);
+				});
+			}
+		}
+		addAbsent(componentsProperties.getResponses(), components::getResponses, components::addResponses);
+		addAbsent(componentsProperties.getParameters(), components::getParameters, components::addParameters);
+		addAbsent(componentsProperties.getExamples(), components::getExamples, components::addExamples);
+		addAbsent(componentsProperties.getRequestBodies(), components::getRequestBodies, components::addRequestBodies);
+		addAbsent(componentsProperties.getHeaders(), components::getHeaders, components::addHeaders);
+		addAbsent(componentsProperties.getLinks(), components::getLinks, components::addLinks);
+		addAbsent(componentsProperties.getCallbacks(), components::getCallbacks, components::addCallbacks);
+		addAbsent(componentsProperties.getPathItems(), components::getPathItems, components::addPathItem);
+	}
+
+	/**
+	 * Adds the components declared in the properties that the generated document does not have.
+	 *
+	 * @param <T>        the component type
+	 * @param properties the components declared in the properties
+	 * @param existing   the generated components
+	 * @param adder      the adder
+	 */
+	private <T> void addAbsent(Map<String, T> properties, Supplier<Map<String, T>> existing, BiConsumer<String, T> adder) {
+		if (!CollectionUtils.isEmpty(properties))
+			properties.forEach((key, value) -> {
+				Map<String, T> current = existing.get();
+				if (current == null || !current.containsKey(key))
+					adder.accept(key, value);
+			});
 	}
 
 	/**
@@ -294,22 +326,22 @@ public class SpecPropertiesCustomizer implements GlobalOpenApiCustomizer {
 
 			License license = info.getLicense();
 			License licenseProperties = infoProperties.getLicense();
-			if (license != null) {
+			if (license == null)
+				info.license(licenseProperties);
+			else if (licenseProperties != null) {
 				resolveString(license::name, licenseProperties::getName);
 				resolveString(license::url, licenseProperties::getUrl);
 			}
-			else
-				info.license(licenseProperties);
 
 			Contact contact = info.getContact();
 			Contact contactProperties = infoProperties.getContact();
-			if (contact != null) {
+			if (contact == null)
+				info.contact(contactProperties);
+			else if (contactProperties != null) {
 				resolveString(contact::name, contactProperties::getName);
 				resolveString(contact::email, contactProperties::getEmail);
 				resolveString(contact::url, contactProperties::getUrl);
 			}
-			else
-				info.contact(contactProperties);
 		}
 		else
 			openApi.info(infoProperties);
@@ -330,44 +362,18 @@ public class SpecPropertiesCustomizer implements GlobalOpenApiCustomizer {
 	}
 
 	/**
-	 * Resolve type.
+	 * Applies the value when it is not null.
 	 *
+	 * @param <T>    the value type
 	 * @param setter the setter
 	 * @param getter the getter
 	 */
-	private void resolveType(Consumer<Type> setter, Supplier<Object> getter) {
-		Type value = (Type) getter.get();
+	private <T> void resolveNonNull(Consumer<T> setter, Supplier<T> getter) {
+		T value = getter.get();
 		if (value != null) {
 			setter.accept(value);
 		}
 	}
-
-	/**
-	 * Resolve in.
-	 *
-	 * @param setter the setter
-	 * @param getter the getter
-	 */
-	private void resolveIn(Consumer<In> setter, Supplier<Object> getter) {
-		In value = (In) getter.get();
-		if (value != null) {
-			setter.accept(value);
-		}
-	}
-
-	/**
-	 * Resolve o auth flows.
-	 *
-	 * @param setter the setter
-	 * @param getter the getter
-	 */
-	private void resolveOAuthFlows(Consumer<OAuthFlows> setter, Supplier<Object> getter) {
-		OAuthFlows value = (OAuthFlows) getter.get();
-		if (value != null) {
-			setter.accept(value);
-		}
-	}
-
 
 	/**
 	 * Resolve set.
