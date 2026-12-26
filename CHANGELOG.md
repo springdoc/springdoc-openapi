@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.3.2] - Unreleased
+## [3.4.0] - Unreleased
 
 ### Added
 
@@ -18,9 +18,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrade Spring AI to version **2.1.1**
 - Upgrade Spring Cloud Function to version **5.1.1**
 - Upgrade the MCP dashboard frontend dependencies
+- #3537 – With WebFlux, the API docs are built on the `boundedElastic` scheduler instead of the event loop
+- #3539 – When the description does not depend on the locale (no `springdoc.allowed-locales`, no message source with messages, no `OpenApiLocaleCustomizer`), it is built once and shared by all the locales
+- #3534, #3535 – The functional endpoint builders of `org.springdoc.core.fn.builders` and the Spring Data REST parameter customizer synthesize their annotations; `annotationType()` of a built annotation is no longer `null`
+- #3540 – `SpringDocSortConfiguration` is merged into `SpringDocPageableConfiguration`
+- #3541 – The MCP dashboard DTOs `McpToolInfo` and `McpToolExecutionResponse` are records: use `name()`, `success()`, ... instead of the getters
+- #3512 – `MultipleOpenApiSupportConfiguration` declares its order relative to the other springdoc auto-configurations, and the `SpringDocWebServerContext` bean can be replaced
+- Performance: messages are looked up without exceptions (#3521), the controller and annotation registries are sets (#3522), `ObjectMapperProvider` reads its mappers without a lock (#3525), the conversion service fields are looked up once (#3526), the description is written directly as bytes (#3527), and the classpath is scanned once for `@OpenAPIDefinition`, `@SecurityScheme` and webhooks (#3528)
+- Tests: the OpenAPI 3.0 tests run on the OpenAPI 3.1 applications (#3529–#3533), the server tests use random ports (#3520), and the MCP tests reuse their JVM (#3519)
+
+### Deprecated
+
+- #3536 – `SortObject`, which is not used
+
+### Removed
+
+- #3536 – `ActuatorOpenApiCustomizer`, deprecated since 2.7.0
+- #3536 – `SecurityOAuth2Provider`, which had no implementation, and its `SpringDocProviders` constructor argument
+- #3536 – The deprecated `McpToolDescriptionCustomizer` constructor and methods
+- #3536 – The `boolean` overload of `GenericResponseService.setOverrideWithGenericResponse`
+- #3542 – The overloads that only forwarded `null` arguments: three `RequestBodyService.buildRequestBodyFromDoc`, `GenericResponseService.buildContentFromDoc` without `PropertyResolverUtils`, `SpringDocAnnotationsUtils.getContent` without `PropertyResolverUtils` and `Locale`, and `SpringDocUtils.removeFromSchemaMap(Class)`
+- #3543 – The empty `WebMvcConfigurer` overrides of `SwaggerWebMvcConfigurer`
 
 ### Fixed
 
+- #3509 – The `springdoc.open-api` properties merge with the application's components, info, contact, license and security schemes instead of replacing them or failing with a `NullPointerException`
+- #3510 – `NullPointerException`s in `HateoasLinksConverter`, `SchemaPropertyDeprecatingConverter` and the group customizers
+- #3511 – The native hints of swagger-core's `ModelConverters` and of the WebFlux router classes
+- #3513 – The configuration metadata documents the real defaults of the converter and `api-docs` properties
+- #3514 – TRACE handlers of the same path are merged like the other HTTP methods
+- #3515 – Webhooks and cloud functions are resolved with the locale selected from `springdoc.allowed-locales`
+- #3516 – A named `@SecurityScheme` of type `DEFAULT` no longer fails with a `NullPointerException`
+- #3517 – Annotations that only share the simple name of a Bean Validation constraint are ignored
+- #3518 – Renamed deprecated Kotlin properties are marked deprecated under their JSON name
+- #3523 – The actuator and Spring Data REST mappings are no longer added to the cached handler methods
+- #3524 – Three thread-safety issues of the document build (Javadoc cache, preloading, OpenAPI builder)
+- #3544 – `springdoc.enable-extra-schemas` maps `java.nio.charset.Charset` to a string
+- #3545 – Overloaded operations documenting their request body with `@Operation` merge the schemas of the media types they consume, instead of keeping only the last one when they produce another media type
 - #3508 – With `springdoc.api-docs.resolve-extensions-properties` enabled, the properties of the extensions of `@RequestBody`, of the `@Content` of request bodies and responses, and of `@OpenAPIDefinition` are resolved, like those of operations, parameters and responses
 - #3499 – The API docs are generated when a parameter documented with `content` has a constraint such as `@Size`, `@Min` or `@Pattern`, instead of failing with a `NullPointerException`
 - #3500 – The `accept`, `contentType` and `queryParam` predicates of a nested router function apply to the routes of the nest only, instead of also to the routes declared after it
