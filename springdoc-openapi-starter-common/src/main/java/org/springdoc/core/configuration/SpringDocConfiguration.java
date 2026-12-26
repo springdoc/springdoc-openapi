@@ -84,7 +84,6 @@ import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springdoc.core.providers.RepositoryRestConfigurationProvider;
 import org.springdoc.core.providers.RepositoryRestResourceProvider;
 import org.springdoc.core.providers.RouterFunctionProvider;
-import org.springdoc.core.providers.SecurityOAuth2Provider;
 import org.springdoc.core.providers.SpringDataWebPropertiesProvider;
 import org.springdoc.core.providers.SpringDocProviders;
 import org.springdoc.core.providers.SpringWebProvider;
@@ -460,7 +459,6 @@ public class SpringDocConfiguration {
 	 *
 	 * @param actuatorProvider               the actuator provider
 	 * @param springCloudFunctionProvider    the spring cloud function provider
-	 * @param springSecurityOAuth2Provider   the spring security o auth 2 provider
 	 * @param repositoryRestResourceProvider the repository rest resource provider
 	 * @param routerFunctionProvider         the router function provider
 	 * @param springWebProvider              the spring web provider
@@ -470,13 +468,13 @@ public class SpringDocConfiguration {
 	@Bean
 	@ConditionalOnMissingBean
 	@Lazy(false)
-	SpringDocProviders springDocProviders(Optional<ActuatorProvider> actuatorProvider, Optional<CloudFunctionProvider> springCloudFunctionProvider, Optional<SecurityOAuth2Provider> springSecurityOAuth2Provider,
+	SpringDocProviders springDocProviders(Optional<ActuatorProvider> actuatorProvider, Optional<CloudFunctionProvider> springCloudFunctionProvider,
 			Optional<RepositoryRestResourceProvider> repositoryRestResourceProvider, Optional<RouterFunctionProvider> routerFunctionProvider,
 			Optional<SpringWebProvider> springWebProvider,
 			ObjectMapperProvider objectMapperProvider) {
 		ObjectMapperProvider.registerModules(new SpringDocRequiredModule(), new SpringDocSealedClassModule(),
 				new SpringDocOptionalPrimitiveModule());
-		return new SpringDocProviders(actuatorProvider, springCloudFunctionProvider, springSecurityOAuth2Provider, repositoryRestResourceProvider, routerFunctionProvider, springWebProvider, objectMapperProvider);
+		return new SpringDocProviders(actuatorProvider, springCloudFunctionProvider, repositoryRestResourceProvider, routerFunctionProvider, springWebProvider, objectMapperProvider);
 	}
 
 	/**
