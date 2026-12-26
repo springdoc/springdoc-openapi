@@ -16,7 +16,7 @@
 
 package org.springdoc.core.fn.builders.content;
 
-import java.lang.annotation.Annotation;
+import java.util.Map;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -27,6 +27,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.SchemaProperty;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Content builder.
@@ -218,107 +219,6 @@ public class Builder {
 	 * @return the content
 	 */
 	public Content build() {
-		return new Content() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String mediaType() {
-				return mediaType;
-			}
-
-			@Override
-			public ExampleObject[] examples() {
-				return examples;
-			}
-
-			@Override
-			public Schema schema() {
-				return schema;
-			}
-
-			@Override
-			public SchemaProperty[] schemaProperties() {
-				return schemaProperties;
-			}
-
-			@Override
-			public Schema additionalPropertiesSchema() {
-				return additionalPropertiesSchema;
-			}
-
-			@Override
-			public ArraySchema additionalPropertiesArraySchema() {
-				return additionalPropertiesArraySchema;
-			}
-
-			@Override
-			public ArraySchema array() {
-				return array;
-			}
-
-			@Override
-			public Encoding[] encoding() {
-				return encodings;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public DependentSchema[] dependentSchemas() {
-				return new DependentSchema[0];
-			}
-
-			@Override
-			public Schema contentSchema() {
-				return contentSchema;
-			}
-
-			@Override
-			public Schema propertyNames() {
-				return propertyNames;
-			}
-
-			@Override
-			public Schema _if() {
-				return _if;
-			}
-
-			@Override
-			public Schema _then() {
-				return _then;
-			}
-
-			@Override
-			public Schema _else() {
-				return _else;
-			}
-
-			@Override
-			public Schema not() {
-				return not;
-			}
-
-			@Override
-			public Schema[] oneOf() {
-				return oneOf;
-			}
-
-			@Override
-			public Schema[] anyOf() {
-				return anyOf;
-			}
-
-			@Override
-			public Schema[] allOf() {
-				return allOf;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Content.class, Map.of("encoding", encodings));
 	}
 }

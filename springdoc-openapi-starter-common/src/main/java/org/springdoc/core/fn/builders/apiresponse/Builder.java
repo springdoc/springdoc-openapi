@@ -16,7 +16,6 @@
 
 package org.springdoc.core.fn.builders.apiresponse;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -24,6 +23,7 @@ import io.swagger.v3.oas.annotations.links.Link;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Api response builder.
@@ -194,51 +194,6 @@ public class Builder {
 	 * @return the api response
 	 */
 	public ApiResponse build() {
-		return new ApiResponse() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public String responseCode() {
-				return responseCode;
-			}
-
-			@Override
-			public Header[] headers() {
-				return headers;
-			}
-
-			@Override
-			public Link[] links() {
-				return links;
-			}
-
-			@Override
-			public Content[] content() {
-				return content;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public String ref() {
-				return ref;
-			}
-
-			@Override
-			public boolean useReturnTypeSchema() {
-				return useReturnTypeSchema;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ApiResponse.class);
 	}
 }

@@ -175,6 +175,28 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 			BeanDescription.class,
 	};
 
+	/**
+	 * The packages of the builders of org.springdoc.core.fn.builders.
+	 */
+	private static final String[] FN_BUILDERS = { "apiresponse", "arrayschema", "content", "discriminatormapping",
+			"encoding", "exampleobject", "extension", "extensionproperty", "externaldocumentation", "header", "link",
+			"linkparameter", "operation", "parameter", "requestbody", "schema", "securityrequirement", "server",
+			"servervariable" };
+
+	/**
+	 * The annotation types built by the builders of org.springdoc.core.fn.builders.
+	 */
+	private static final Class<?>[] FN_BUILDER_ANNOTATIONS = { io.swagger.v3.oas.annotations.responses.ApiResponse.class,
+			io.swagger.v3.oas.annotations.media.ArraySchema.class, io.swagger.v3.oas.annotations.media.Content.class,
+			io.swagger.v3.oas.annotations.media.DiscriminatorMapping.class, io.swagger.v3.oas.annotations.media.Encoding.class,
+			io.swagger.v3.oas.annotations.media.ExampleObject.class, io.swagger.v3.oas.annotations.extensions.Extension.class,
+			io.swagger.v3.oas.annotations.extensions.ExtensionProperty.class, io.swagger.v3.oas.annotations.ExternalDocumentation.class,
+			io.swagger.v3.oas.annotations.headers.Header.class, io.swagger.v3.oas.annotations.links.Link.class,
+			io.swagger.v3.oas.annotations.links.LinkParameter.class, io.swagger.v3.oas.annotations.Operation.class,
+			io.swagger.v3.oas.annotations.Parameter.class, io.swagger.v3.oas.annotations.parameters.RequestBody.class,
+			io.swagger.v3.oas.annotations.media.Schema.class, io.swagger.v3.oas.annotations.security.SecurityRequirement.class,
+			io.swagger.v3.oas.annotations.servers.Server.class, io.swagger.v3.oas.annotations.servers.ServerVariable.class };
+
 	@Override
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
 		hints.proxies()
@@ -184,6 +206,13 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 				.registerJdkProxy(io.swagger.v3.oas.annotations.Parameter.class)
 				.registerJdkProxy(io.swagger.v3.oas.annotations.media.Schema.class)
 				.registerJdkProxy(io.swagger.v3.oas.annotations.media.ArraySchema.class);
+		// annotations synthesized by the builders of org.springdoc.core.fn.builders, from their fields
+		for (String builder : FN_BUILDERS) {
+			hints.reflection().registerTypeIfPresent(classLoader, "org.springdoc.core.fn.builders." + builder + ".Builder",
+					MemberCategory.DECLARED_FIELDS);
+		}
+		for (Class<?> annotationType : FN_BUILDER_ANNOTATIONS)
+			hints.proxies().registerJdkProxy(annotationType);
 		hints.reflection()
 				.registerType(java.lang.Module.class,
 						hint -> hint.withMembers(MemberCategory.DECLARED_FIELDS,

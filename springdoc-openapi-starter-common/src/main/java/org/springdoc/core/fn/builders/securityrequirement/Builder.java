@@ -16,10 +16,9 @@
 
 package org.springdoc.core.fn.builders.securityrequirement;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityRequirementEntry;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Security requirement builder.
@@ -82,26 +81,6 @@ public class Builder {
 	 * @return the security requirement
 	 */
 	public SecurityRequirement build() {
-		return new SecurityRequirement() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String[] scopes() {
-				return scopes;
-			}
-
-			@Override
-			public SecurityRequirementEntry[] combine() {
-				return new SecurityRequirementEntry[0];
-			}
-		};
+		return BuilderAnnotations.synthesize(this, SecurityRequirement.class);
 	}
 }

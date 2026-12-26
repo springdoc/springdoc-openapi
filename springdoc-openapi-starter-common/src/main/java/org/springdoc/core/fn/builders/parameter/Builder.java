@@ -16,7 +16,6 @@
 
 package org.springdoc.core.fn.builders.parameter;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.Explode;
@@ -28,6 +27,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Parameter builder.
@@ -358,103 +358,7 @@ public class Builder {
 	 * @return the parameter
 	 */
 	public Parameter build() {
-		return new Parameter() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public ParameterIn in() {
-				return in;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public boolean required() {
-				return required;
-			}
-
-			@Override
-			public boolean deprecated() {
-				return deprecated;
-			}
-
-			@Override
-			public boolean allowEmptyValue() {
-				return allowEmptyValue;
-			}
-
-			@Override
-			public ParameterStyle style() {
-				return style;
-			}
-
-			@Override
-			public Explode explode() {
-				return explode;
-			}
-
-			@Override
-			public boolean allowReserved() {
-				return allowReserved;
-			}
-
-			@Override
-			public Schema schema() {
-				return schema;
-			}
-
-			@Override
-			public ArraySchema array() {
-				return array;
-			}
-
-			@Override
-			public Content[] content() {
-				return content;
-			}
-
-			@Override
-			public boolean hidden() {
-				return hidden;
-			}
-
-			@Override
-			public ExampleObject[] examples() {
-				return examples;
-			}
-
-			@Override
-			public String example() {
-				return example;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public String ref() {
-				return ref;
-			}
-
-			@Override
-			public Class<?>[] validationGroups() {
-				return validationGroups;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Parameter.class);
 	}
 }
 
