@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonView;
-import io.swagger.v3.core.util.AnnotationsUtils;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Encoding;
@@ -112,8 +111,7 @@ public class RequestBodyService {
 			isEmpty = false;
 		}
 		if (requestBody.extensions().length > 0) {
-			Map<String, Object> extensions = AnnotationsUtils.getExtensions(parameterBuilder.isOpenapi31(), requestBody.extensions());
-			extensions.forEach(requestBodyObject::addExtension);
+			propertyResolverUtils.resolveExtensions(locale, requestBody.extensions()).forEach(requestBodyObject::addExtension);
 			isEmpty = false;
 		}
 
@@ -146,7 +144,8 @@ public class RequestBodyService {
 			String[] methodConsumes, RequestBody requestBodyObject) {
 		Optional<Content> optionalContent = SpringDocAnnotationsUtils
 				.getContent(requestBody.content(), getConsumes(classConsumes),
-						getConsumes(methodConsumes), null, components, jsonViewAnnotation, parameterBuilder.isOpenapi31());
+						getConsumes(methodConsumes), null, components, jsonViewAnnotation, parameterBuilder.isOpenapi31(),
+						propertyResolverUtils, methodAttributes.getLocale());
 		if (requestBodyOp == null) {
 			if (optionalContent.isPresent()) {
 				Content content = optionalContent.get();
