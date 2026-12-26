@@ -38,11 +38,6 @@ public class SpringDocProviders {
 	private final Optional<CloudFunctionProvider> springCloudFunctionProvider;
 
 	/**
-	 * The Spring security o auth 2 provider.
-	 */
-	private final Optional<SecurityOAuth2Provider> springSecurityOAuth2Provider;
-
-	/**
 	 * The Repository rest resource provider.
 	 */
 	private final Optional<RepositoryRestResourceProvider> repositoryRestResourceProvider;
@@ -67,19 +62,17 @@ public class SpringDocProviders {
 	 *
 	 * @param actuatorProvider               the actuator provider
 	 * @param springCloudFunctionProvider    the spring cloud function provider
-	 * @param springSecurityOAuth2Provider   the spring security o auth 2 provider
 	 * @param repositoryRestResourceProvider the repository rest resource provider
 	 * @param routerFunctionProvider         the router function provider
 	 * @param springWebProvider              the spring web provider
 	 * @param objectMapperProvider           the object mapper provider
 	 */
 	public SpringDocProviders(Optional<ActuatorProvider> actuatorProvider, Optional<CloudFunctionProvider> springCloudFunctionProvider,
-			Optional<SecurityOAuth2Provider> springSecurityOAuth2Provider, Optional<RepositoryRestResourceProvider> repositoryRestResourceProvider,
+			Optional<RepositoryRestResourceProvider> repositoryRestResourceProvider,
 			Optional<RouterFunctionProvider> routerFunctionProvider, Optional<SpringWebProvider> springWebProvider,
 			ObjectMapperProvider objectMapperProvider) {
 		this.actuatorProvider = actuatorProvider;
 		this.springCloudFunctionProvider = springCloudFunctionProvider;
-		this.springSecurityOAuth2Provider = springSecurityOAuth2Provider;
 		this.repositoryRestResourceProvider = repositoryRestResourceProvider;
 		this.routerFunctionProvider = routerFunctionProvider;
 		this.springWebProvider = springWebProvider;
@@ -102,15 +95,6 @@ public class SpringDocProviders {
 	 */
 	public Optional<CloudFunctionProvider> getSpringCloudFunctionProvider() {
 		return springCloudFunctionProvider;
-	}
-
-	/**
-	 * Gets spring security o auth 2 provider.
-	 *
-	 * @return the spring security o auth 2 provider
-	 */
-	public Optional<SecurityOAuth2Provider> getSpringSecurityOAuth2Provider() {
-		return springSecurityOAuth2Provider;
 	}
 
 	/**

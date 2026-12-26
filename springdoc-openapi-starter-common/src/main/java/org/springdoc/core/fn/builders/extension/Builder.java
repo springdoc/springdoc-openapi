@@ -16,11 +16,11 @@
 
 package org.springdoc.core.fn.builders.extension;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Extension builder.
@@ -82,21 +82,6 @@ public class Builder {
 	 * @return the extension
 	 */
 	public Extension build() {
-		return new Extension() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public ExtensionProperty[] properties() {
-				return properties;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Extension.class);
 	}
 }

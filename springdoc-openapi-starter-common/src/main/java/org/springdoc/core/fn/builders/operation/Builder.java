@@ -16,7 +16,6 @@
 
 package org.springdoc.core.fn.builders.operation;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.servers.Server;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springdoc.core.fn.RouterOperation;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Operation builder.
@@ -359,87 +359,7 @@ public class Builder {
 	 */
 	public RouterOperation build() {
 
-		Operation operation = new Operation() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String method() {
-				return method;
-			}
-
-			@Override
-			public String[] tags() {
-				return tags;
-			}
-
-			@Override
-			public String summary() {
-				return summary;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public RequestBody requestBody() {
-				return requestBody;
-			}
-
-			@Override
-			public ExternalDocumentation externalDocs() {
-				return externalDocs;
-			}
-
-			@Override
-			public String operationId() {
-				return operationId;
-			}
-
-			@Override
-			public Parameter[] parameters() {
-				return parameters;
-			}
-
-			@Override
-			public ApiResponse[] responses() {
-				return responses;
-			}
-
-			@Override
-			public boolean deprecated() {
-				return deprecated;
-			}
-
-			@Override
-			public SecurityRequirement[] security() {
-				return security;
-			}
-
-			@Override
-			public Server[] servers() {
-				return servers;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public boolean hidden() {
-				return hidden;
-			}
-
-			@Override
-			public boolean ignoreJsonView() {
-				return ignoreJsonView;
-			}
-		};
+		Operation operation = BuilderAnnotations.synthesize(this, Operation.class);
 
 		if (StringUtils.isEmpty(operation.operationId()) && (beanClass == null && beanMethod == null && parameterTypes == null))
 			throw new IllegalStateException("You should either fill, the Operation or at least the bean class and the bean method");

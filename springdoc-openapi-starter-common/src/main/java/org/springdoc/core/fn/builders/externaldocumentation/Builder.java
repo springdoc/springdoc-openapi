@@ -16,11 +16,11 @@
 
 package org.springdoc.core.fn.builders.externaldocumentation;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type External documentation builder.
@@ -99,26 +99,6 @@ public class Builder {
 	 * @return the external documentation
 	 */
 	public ExternalDocumentation build() {
-		return new ExternalDocumentation() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public String url() {
-				return url;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ExternalDocumentation.class);
 	}
 }

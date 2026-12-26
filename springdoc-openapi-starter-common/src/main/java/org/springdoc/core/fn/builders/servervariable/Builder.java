@@ -16,11 +16,11 @@
 
 package org.springdoc.core.fn.builders.servervariable;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.servers.ServerVariable;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Server variable builder.
@@ -129,36 +129,6 @@ public class Builder {
 	 * @return the server variable
 	 */
 	public ServerVariable build() {
-		return new ServerVariable() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String[] allowableValues() {
-				return allowableValues;
-			}
-
-			@Override
-			public String defaultValue() {
-				return defaultValue;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ServerVariable.class);
 	}
 }

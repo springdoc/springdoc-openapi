@@ -37,7 +37,6 @@ import org.springdoc.core.fn.RouterOperation;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 import org.springdoc.core.providers.ActuatorProvider;
 import org.springdoc.core.providers.RepositoryRestResourceProvider;
-import org.springdoc.core.providers.SecurityOAuth2Provider;
 import org.springdoc.core.providers.SpringDocProviders;
 import org.springdoc.core.providers.SpringWebProvider;
 import org.springdoc.core.service.AbstractRequestService;
@@ -168,16 +167,6 @@ public abstract class OpenApiResource extends AbstractOpenApiResource {
 			}
 			calculatePath(restControllers, map, locale, openAPI);
 		});
-
-		Optional<SecurityOAuth2Provider> securityOAuth2ProviderOptional = springDocProviders.getSpringSecurityOAuth2Provider();
-		if (securityOAuth2ProviderOptional.isPresent()) {
-			SecurityOAuth2Provider securityOAuth2Provider = securityOAuth2ProviderOptional.get();
-			Map<RequestMappingInfo, HandlerMethod> mapOauth = securityOAuth2Provider.getHandlerMethods();
-			Map<String, Object> requestMappingMapSec = securityOAuth2Provider.getFrameworkEndpoints();
-			Class[] additionalRestClasses = requestMappingMapSec.values().stream().map(AopUtils::getTargetClass).toArray(Class[]::new);
-			AbstractOpenApiResource.addRestControllers(additionalRestClasses);
-			calculatePath(requestMappingMapSec, mapOauth, locale, openAPI);
-		}
 
 		springDocProviders.getRouterFunctionProvider().ifPresent(routerFunctions -> routerFunctions.getRouterFunctionPaths()
 				.ifPresent(routerBeans -> routerBeans.forEach((beanName, routerFunctionVisitor) -> getRouterFunctionPaths(beanName, routerFunctionVisitor, locale, openAPI))));
