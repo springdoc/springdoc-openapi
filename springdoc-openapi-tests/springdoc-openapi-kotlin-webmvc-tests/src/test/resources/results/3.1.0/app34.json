@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/legacy": {
+      "get": {
+        "tags": [
+          "deprecated-controller"
+        ],
+        "operationId": "legacy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Legacy"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Legacy": {
+        "type": "object",
+        "properties": {
+          "old_name": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Use current_name"
+          },
+          "currentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentName",
+          "old_name"
+        ]
+      }
+    }
+  }
+}
