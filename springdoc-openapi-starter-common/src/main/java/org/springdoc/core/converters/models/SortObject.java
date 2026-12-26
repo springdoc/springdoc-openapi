@@ -24,7 +24,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * The type Sort response.
  *
  * @author bnasslahsen
+ * @deprecated since 3.4.0, for removal: springdoc does not use it
  */
+@Deprecated(since = "3.4.0", forRemoval = true)
 @ArraySchema(arraySchema = @Schema(implementation = SortObject.class))
 public class SortObject {
 

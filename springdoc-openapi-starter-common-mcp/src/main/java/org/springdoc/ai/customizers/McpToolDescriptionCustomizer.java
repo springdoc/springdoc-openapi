@@ -17,7 +17,6 @@
 package org.springdoc.ai.customizers;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -79,25 +78,11 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 	private final Map<String, McpToolAnnotations> toolAnnotationsByEndpoint = new HashMap<>();
 
 	/**
-	 * Map of operationId to {@link McpToolDescription} annotation, for the deprecated
-	 * constructor.
-	 */
-	private final Map<String, McpToolDescription> annotationsByOperationId;
-
-	/**
-	 * Set of operationIds to exclude from MCP tool exposure, for the deprecated
-	 * constructor.
-	 */
-	private final Set<String> excludedOperationIds;
-
-	/**
 	 * Constructs a new McpToolDescriptionCustomizer from the handler methods and the
 	 * endpoints they are mapped to.
 	 * @param endpoints the endpoints of the handler methods
 	 */
 	public McpToolDescriptionCustomizer(Collection<HandlerEndpoint> endpoints) {
-		this.annotationsByOperationId = Collections.emptyMap();
-		this.excludedOperationIds = Collections.emptySet();
 		for (HandlerEndpoint endpoint : endpoints) {
 			HandlerMethod hm = endpoint.handlerMethod();
 			boolean ignored = isIgnored(hm);
@@ -118,59 +103,6 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 				}
 			}
 		}
-	}
-
-	/**
-	 * Constructs a new McpToolDescriptionCustomizer from pre-built annotation data.
-	 * @param annotationsByOperationId map of operationId to description annotation
-	 * @param excludedOperationIds set of operationIds to exclude
-	 * @deprecated since 3.3.1, use {@link #McpToolDescriptionCustomizer(Collection)}: an
-	 * operationId resolved from a method name may be given to another operation
-	 */
-	@Deprecated(since = "3.3.1", forRemoval = true)
-	public McpToolDescriptionCustomizer(Map<String, McpToolDescription> annotationsByOperationId,
-			Set<String> excludedOperationIds) {
-		this.annotationsByOperationId = annotationsByOperationId;
-		this.excludedOperationIds = excludedOperationIds;
-	}
-
-	/**
-	 * Builds a map of operationId to {@link McpToolDescription} from a collection of
-	 * handler methods. The operationId is resolved from the
-	 * {@link io.swagger.v3.oas.annotations.Operation} annotation if present, otherwise
-	 * from the method name.
-	 * @param handlerMethods the handler methods to scan
-	 * @return the annotation map keyed by operationId
-	 * @deprecated since 3.3.1, use {@link #McpToolDescriptionCustomizer(Collection)}
-	 */
-	@Deprecated(since = "3.3.1", forRemoval = true)
-	public static Map<String, McpToolDescription> buildAnnotationMap(Collection<HandlerMethod> handlerMethods) {
-		Map<String, McpToolDescription> map = new HashMap<>();
-		for (HandlerMethod hm : handlerMethods) {
-			McpToolDescription desc = hm.getMethodAnnotation(McpToolDescription.class);
-			if (desc != null) {
-				map.put(resolveOperationId(hm), desc);
-			}
-		}
-		return map;
-	}
-
-	/**
-	 * Builds a set of operationIds that should be excluded from MCP tool exposure based
-	 * on the presence of {@link McpIgnore} on the handler method or its declaring class.
-	 * @param handlerMethods the handler methods to scan
-	 * @return the set of excluded operationIds
-	 * @deprecated since 3.3.1, use {@link #McpToolDescriptionCustomizer(Collection)}
-	 */
-	@Deprecated(since = "3.3.1", forRemoval = true)
-	public static Set<String> buildExcludedOperationIds(Collection<HandlerMethod> handlerMethods) {
-		Set<String> excluded = new HashSet<>();
-		for (HandlerMethod hm : handlerMethods) {
-			if (isIgnored(hm)) {
-				excluded.add(resolveOperationId(hm));
-			}
-		}
-		return excluded;
 	}
 
 	/**
@@ -240,30 +172,17 @@ public class McpToolDescriptionCustomizer implements McpToolCustomizer, Ordered 
 		return (annotation != null) ? annotation : annotations.get(endpointKey(ANY_METHOD, path));
 	}
 
-	private static String resolveOperationId(HandlerMethod hm) {
-		io.swagger.v3.oas.annotations.Operation op = hm
-			.getMethodAnnotation(io.swagger.v3.oas.annotations.Operation.class);
-		if (op != null && !op.operationId().isEmpty()) {
-			return op.operationId();
-		}
-		return hm.getMethod().getName();
-	}
-
 	@Override
 	public McpToolDefinitionContext customize(McpToolDefinitionContext context, String path,
 			PathItem.HttpMethod method, Operation operation) {
 		String httpMethod = method.name();
 		String normalizedPath = normalizePath(path);
 		if (excludedEndpoints.contains(endpointKey(httpMethod, normalizedPath))
-				|| excludedEndpoints.contains(endpointKey(ANY_METHOD, normalizedPath))
-				|| excludedOperationIds.contains(operation.getOperationId())) {
+				|| excludedEndpoints.contains(endpointKey(ANY_METHOD, normalizedPath))) {
 			context.setExclude(true);
 			return context;
 		}
 		McpToolDescription ann = findByEndpoint(descriptionsByEndpoint, httpMethod, normalizedPath);
-		if (ann == null) {
-			ann = annotationsByOperationId.get(operation.getOperationId());
-		}
 		if (ann != null) {
 			context.setDescription(ann.value());
 			if (!ann.name().isEmpty()) {
