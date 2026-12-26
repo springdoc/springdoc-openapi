@@ -22,9 +22,11 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
+import org.junit.jupiter.api.Nested;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 
 public class SpringDocApp39Test extends AbstractSpringDocTest {
 
@@ -47,4 +49,9 @@ public class SpringDocApp39Test extends AbstractSpringDocTest {
 					.forEach(operation -> operation.addParametersItem(new HeaderParameter().$ref("#/components/parameters/myGlobalHeader")));
 		}
 	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }
