@@ -50,6 +50,7 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.annotation.JsonView;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 import io.swagger.v3.core.filter.SpecFilter;
 import io.swagger.v3.core.util.ModelCopy;
 import io.swagger.v3.core.util.ReflectionUtils;
@@ -1577,13 +1578,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @throws JacksonException the jackson exception
 	 */
 	protected byte[] writeYamlValue(OpenAPI openAPI) throws JacksonException {
-		String result;
-		ObjectMapper objectMapper = springDocProviders.yamlWriterMapper();
-		if (!springDocConfigProperties.isWriterWithDefaultPrettyPrinter())
-			result = objectMapper.writerFor(OpenAPI.class).writeValueAsString(openAPI);
-		else
-			result = objectMapper.writerWithDefaultPrettyPrinter().forType(OpenAPI.class).writeValueAsString(openAPI);
-		return result.getBytes(StandardCharsets.UTF_8);
+		return writeValue(springDocProviders.yamlWriterMapper(), openAPI);
 	}
 
 	/**
@@ -1644,13 +1639,21 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @throws JacksonException the jackson exception
 	 */
 	protected byte[] writeJsonValue(OpenAPI openAPI) throws JacksonException {
-		String result;
-		ObjectMapper objectMapper = springDocProviders.jsonWriterMapper();
-		if (!springDocConfigProperties.isWriterWithDefaultPrettyPrinter())
-			result = objectMapper.writerFor(OpenAPI.class).writeValueAsString(openAPI);
-		else
-			result = objectMapper.writerWithDefaultPrettyPrinter().forType(OpenAPI.class).writeValueAsString(openAPI);
-		return result.getBytes(StandardCharsets.UTF_8);
+		return writeValue(springDocProviders.jsonWriterMapper(), openAPI);
+	}
+
+	/**
+	 * Writes the OpenAPI description as UTF-8 bytes, following the springdoc writer properties.
+	 *
+	 * @param objectMapper the object mapper
+	 * @param openAPI      the open api
+	 * @return the bytes
+	 * @throws JacksonException the jackson exception
+	 */
+	private byte[] writeValue(ObjectMapper objectMapper, OpenAPI openAPI) throws JacksonException {
+		ObjectWriter writer = springDocConfigProperties.isWriterWithDefaultPrettyPrinter()
+				? objectMapper.writerWithDefaultPrettyPrinter() : objectMapper.writer();
+		return writer.forType(OpenAPI.class).writeValueAsBytes(openAPI);
 	}
 
 	/**
