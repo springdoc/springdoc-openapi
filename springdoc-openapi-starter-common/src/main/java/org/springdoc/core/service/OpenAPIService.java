@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -162,6 +163,12 @@ public class OpenAPIService implements ApplicationContextAware {
 	 * The javadoc provider.
 	 */
 	private final Optional<JavadocProvider> javadocProvider;
+
+	/**
+	 * The classes of the auto-configuration packages carrying the given annotations, by annotation types. The
+	 * classpath does not change while the application runs, so it is scanned once instead of on every build.
+	 */
+	private final Map<List<Class<? extends Annotation>>, List<Class<?>>> annotatedClasses = new ConcurrentHashMap<>();
 
 	/**
 	 * The Context.
@@ -513,14 +520,10 @@ public class OpenAPIService implements ApplicationContextAware {
 
 		// Look for OpenAPIDefinition in the spring classpath
 		else {
-			ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(
-					false);
-			scanner.addIncludeFilter(new AnnotationTypeFilter(OpenAPIDefinition.class));
-			if (AutoConfigurationPackages.has(context)) {
-				List<String> packagesToScan = AutoConfigurationPackages.get(context);
-				apiDef = getApiDefClass(scanner, packagesToScan);
-			}
-
+			// first one found is ok
+			List<Class<?>> apiDefClasses = getAnnotatedClasses(List.of(OpenAPIDefinition.class));
+			if (!apiDefClasses.isEmpty())
+				apiDef = AnnotationUtils.findAnnotation(apiDefClasses.get(0), OpenAPIDefinition.class);
 		}
 		return Optional.ofNullable(apiDef);
 	}
@@ -569,25 +572,7 @@ public class OpenAPIService implements ApplicationContextAware {
 		}
 
 		// Fallback: classpath scanning
-		ClassPathScanningCandidateComponentProvider scanner =
-				new ClassPathScanningCandidateComponentProvider(false);
-		scanner.addIncludeFilter(new AnnotationTypeFilter(Webhooks.class));
-		scanner.addIncludeFilter(new AnnotationTypeFilter(Webhook.class));
-
-		if (AutoConfigurationPackages.has(context)) {
-			for (String basePackage : AutoConfigurationPackages.get(context)) {
-				Set<BeanDefinition> candidates = scanner.findCandidateComponents(basePackage);
-				for (BeanDefinition bd : candidates) {
-					try {
-						Class<?> clazz = Class.forName(bd.getBeanClassName());
-						allWebhookClassesToScan.add(clazz);
-					}
-					catch (ClassNotFoundException e) {
-						LOGGER.error("Class not found in classpath: {}", e.getMessage());
-					}
-				}
-			}
-		}
+		allWebhookClassesToScan.addAll(getAnnotatedClasses(List.of(Webhooks.class, Webhook.class)));
 
 		return allWebhookClassesToScan.toArray(new Class<?>[0]);
 	}
@@ -749,19 +734,9 @@ public class OpenAPIService implements ApplicationContextAware {
 		}
 
 		// Look for SecurityScheme in the spring classpath
-		else {
-			ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(
-					false);
-			scanner.addIncludeFilter(new AnnotationTypeFilter(io.swagger.v3.oas.annotations.security.SecuritySchemes.class));
-			scanner.addIncludeFilter(
-					new AnnotationTypeFilter(io.swagger.v3.oas.annotations.security.SecurityScheme.class));
-			if (AutoConfigurationPackages.has(context)) {
-				List<String> packagesToScan = AutoConfigurationPackages.get(context);
-				Set<io.swagger.v3.oas.annotations.security.SecurityScheme> apiSecurityScheme = getSecuritySchemesClasses(
-						scanner, packagesToScan);
-				this.addSecurityScheme(apiSecurityScheme, components, locale);
-			}
-
+		else if (AutoConfigurationPackages.has(context)) {
+			Set<io.swagger.v3.oas.annotations.security.SecurityScheme> apiSecurityScheme = getSecuritySchemesClasses();
+			this.addSecurityScheme(apiSecurityScheme, components, locale);
 		}
 	}
 
@@ -792,30 +767,6 @@ public class OpenAPIService implements ApplicationContextAware {
 	}
 
 	/**
-	 * Gets api def class.
-	 *
-	 * @param scanner        the scanner
-	 * @param packagesToScan the packages to scan
-	 * @return the api def class
-	 */
-	private OpenAPIDefinition getApiDefClass(ClassPathScanningCandidateComponentProvider scanner,
-			List<String> packagesToScan) {
-		for (String pack : packagesToScan) {
-			for (BeanDefinition bd : scanner.findCandidateComponents(pack)) {
-				// first one found is ok
-				try {
-					return AnnotationUtils.findAnnotation(Class.forName(bd.getBeanClassName()),
-							OpenAPIDefinition.class);
-				}
-				catch (ClassNotFoundException e) {
-					LOGGER.error("Class Not Found in classpath : {}", e.getMessage());
-				}
-			}
-		}
-		return null;
-	}
-
-	/**
 	 * Is auto tag classes boolean.
 	 *
 	 * @param operation the operation
@@ -828,29 +779,58 @@ public class OpenAPIService implements ApplicationContextAware {
 	/**
 	 * Gets security schemes classes.
 	 *
-	 * @param scanner        the scanner
-	 * @param packagesToScan the packages to scan
 	 * @return the security schemes classes
 	 */
-	private Set<io.swagger.v3.oas.annotations.security.SecurityScheme> getSecuritySchemesClasses(
-			ClassPathScanningCandidateComponentProvider scanner, List<String> packagesToScan) {
+	private Set<io.swagger.v3.oas.annotations.security.SecurityScheme> getSecuritySchemesClasses() {
 		Set<io.swagger.v3.oas.annotations.security.SecurityScheme> apiSecurityScheme = new HashSet<>();
-		for (String pack : packagesToScan) {
-			for (BeanDefinition bd : scanner.findCandidateComponents(pack)) {
+		for (Class<?> clazz : getAnnotatedClasses(List.of(io.swagger.v3.oas.annotations.security.SecuritySchemes.class,
+				io.swagger.v3.oas.annotations.security.SecurityScheme.class))) {
+			apiSecurityScheme.add(AnnotationUtils.findAnnotation(clazz,
+					io.swagger.v3.oas.annotations.security.SecurityScheme.class));
+			SecuritySchemes apiSecuritySchemes
+					= AnnotationUtils.findAnnotation(clazz, io.swagger.v3.oas.annotations.security.SecuritySchemes.class);
+			if (apiSecuritySchemes != null && !ArrayUtils.isEmpty(apiSecuritySchemes.value()))
+				Arrays.stream(apiSecuritySchemes.value()).forEach(apiSecurityScheme::add);
+		}
+		return apiSecurityScheme;
+	}
+
+	/**
+	 * Gets the classes of the auto-configuration packages carrying at least one of the given annotations, in the
+	 * order they are found. The result is scanned once, unless the cache is disabled.
+	 *
+	 * @param annotationTypes the annotation types
+	 * @return the annotated classes
+	 */
+	private List<Class<?>> getAnnotatedClasses(List<Class<? extends Annotation>> annotationTypes) {
+		if (springDocConfigProperties.isCacheDisabled())
+			return scanAnnotatedClasses(annotationTypes);
+		return annotatedClasses.computeIfAbsent(annotationTypes, this::scanAnnotatedClasses);
+	}
+
+	/**
+	 * Scans the auto-configuration packages for the classes carrying at least one of the given annotations.
+	 *
+	 * @param annotationTypes the annotation types
+	 * @return the annotated classes, in the order they are found
+	 */
+	private List<Class<?>> scanAnnotatedClasses(List<Class<? extends Annotation>> annotationTypes) {
+		if (!AutoConfigurationPackages.has(context))
+			return List.of();
+		ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
+		annotationTypes.forEach(annotationType -> scanner.addIncludeFilter(new AnnotationTypeFilter(annotationType)));
+		List<Class<?>> classes = new ArrayList<>();
+		for (String basePackage : AutoConfigurationPackages.get(context)) {
+			for (BeanDefinition bd : scanner.findCandidateComponents(basePackage)) {
 				try {
-					apiSecurityScheme.add(AnnotationUtils.findAnnotation(Class.forName(bd.getBeanClassName()),
-							io.swagger.v3.oas.annotations.security.SecurityScheme.class));
-					SecuritySchemes apiSecuritySchemes
-							= AnnotationUtils.findAnnotation(Class.forName(bd.getBeanClassName()), io.swagger.v3.oas.annotations.security.SecuritySchemes.class);
-					if (apiSecuritySchemes != null && !ArrayUtils.isEmpty(apiSecuritySchemes.value()))
-						Arrays.stream(apiSecuritySchemes.value()).forEach(apiSecurityScheme::add);
+					classes.add(Class.forName(bd.getBeanClassName()));
 				}
 				catch (ClassNotFoundException e) {
 					LOGGER.error("Class Not Found in classpath : {}", e.getMessage());
 				}
 			}
 		}
-		return apiSecurityScheme;
+		return List.copyOf(classes);
 	}
 
 	/**
