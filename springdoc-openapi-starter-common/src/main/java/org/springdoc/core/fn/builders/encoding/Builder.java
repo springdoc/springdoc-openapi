@@ -16,12 +16,12 @@
 
 package org.springdoc.core.fn.builders.encoding;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Encoding;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Encoding builder.
@@ -168,47 +168,6 @@ public class Builder {
 	 * @return the encoding
 	 */
 	public Encoding build() {
-		return new Encoding() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String contentType() {
-				return contentType;
-			}
-
-			@Override
-			public String style() {
-				return style;
-			}
-
-			@Override
-			public boolean explode() {
-				return explode;
-			}
-
-			@Override
-			public boolean allowReserved() {
-				return allowReserved;
-			}
-
-			@Override
-			public Header[] headers() {
-				return headers;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Encoding.class);
 	}
 }

@@ -16,11 +16,11 @@
 
 package org.springdoc.core.fn.builders.exampleobject;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Example object builder.
@@ -162,46 +162,6 @@ public class Builder {
 	 * @return the example object
 	 */
 	public ExampleObject build() {
-		return new ExampleObject() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String summary() {
-				return summary;
-			}
-
-			@Override
-			public String value() {
-				return value;
-			}
-
-			@Override
-			public String externalValue() {
-				return externalValue;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public String ref() {
-				return ref;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ExampleObject.class);
 	}
 }

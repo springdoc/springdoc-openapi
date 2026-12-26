@@ -16,12 +16,12 @@
 
 package org.springdoc.core.fn.builders.arrayschema;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Array schema builder.
@@ -173,71 +173,6 @@ public class Builder {
 	 * @return the array schema
 	 */
 	public ArraySchema build() {
-		return new ArraySchema() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public Schema items() {
-				return null;
-			}
-
-			@Override
-			public Schema schema() {
-				return schema;
-			}
-
-			@Override
-			public Schema arraySchema() {
-				return arraySchema;
-			}
-
-			@Override
-			public int maxItems() {
-				return maxItems;
-			}
-
-			@Override
-			public int minItems() {
-				return minItems;
-			}
-
-			@Override
-			public boolean uniqueItems() {
-				return uniqueItems;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public Schema contains() {
-				return contains;
-			}
-
-			@Override
-			public int maxContains() {
-				return maxContains;
-			}
-
-			@Override
-			public int minContains() {
-				return minContains;
-			}
-
-			@Override
-			public Schema unevaluatedItems() {
-				return unevaluatedItems;
-			}
-
-			@Override
-			public Schema[] prefixItems() {
-				return prefixItems;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ArraySchema.class);
 	}
 }

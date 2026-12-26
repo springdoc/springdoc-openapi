@@ -16,9 +16,9 @@
 
 package org.springdoc.core.fn.builders.extensionproperty;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Extension property builder.
@@ -96,26 +96,6 @@ public class Builder {
 	 * @return the extension property
 	 */
 	public ExtensionProperty build() {
-		return new ExtensionProperty() {
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String value() {
-				return value;
-			}
-
-			@Override
-			public boolean parseValue() {
-				return parseValue;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, ExtensionProperty.class);
 	}
 }

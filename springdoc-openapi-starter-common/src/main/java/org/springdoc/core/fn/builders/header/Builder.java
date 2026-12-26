@@ -16,13 +16,13 @@
 
 package org.springdoc.core.fn.builders.header;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.enums.Explode;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Header builder.
@@ -219,68 +219,7 @@ public class Builder {
 	 * @return the header
 	 */
 	public Header build() {
-		return new Header() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public Schema schema() {
-				return schema;
-			}
-
-			@Override
-			public boolean required() {
-				return required;
-			}
-
-			@Override
-			public boolean deprecated() {
-				return deprecated;
-			}
-
-			@Override
-			public String ref() {
-				return ref;
-			}
-
-			@Override
-			public Explode explode() {
-				return explode;
-			}
-
-			@Override
-			public boolean hidden() {
-				return hidden;
-			}
-
-			@Override
-			public String example() {
-				return example;
-			}
-
-			@Override
-			public ExampleObject[] examples() {
-				return examples;
-			}
-
-			@Override
-			public ArraySchema array() {
-				return array;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Header.class);
 	}
 }
 

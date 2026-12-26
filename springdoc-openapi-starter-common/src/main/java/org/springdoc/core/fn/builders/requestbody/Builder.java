@@ -16,12 +16,12 @@
 
 package org.springdoc.core.fn.builders.requestbody;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Request body builder.
@@ -150,42 +150,6 @@ public class Builder {
 	 * @return the request body
 	 */
 	public RequestBody build() {
-		return new RequestBody() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public Content[] content() {
-				return content;
-			}
-
-			@Override
-			public boolean required() {
-				return required;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-
-			@Override
-			public String ref() {
-				return ref;
-			}
-
-			@Override
-			public boolean useParameterTypeSchema() {
-				return useParameterTypeSchema;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, RequestBody.class);
 	}
 }
