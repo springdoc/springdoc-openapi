@@ -156,23 +156,6 @@ public class GenericResponseService implements ApplicationContextAware {
 	}
 
 	/**
-	 * Build content from doc.
-	 *
-	 * @param components             the components
-	 * @param apiResponsesOp         the api responses op
-	 * @param methodAttributes       the method attributes
-	 * @param apiResponseAnnotation the api response annotations
-	 * @param apiResponse            the api response
-	 * @param openapi31              the openapi 31
-	 */
-	public static void buildContentFromDoc(Components components, ApiResponses apiResponsesOp,
-			MethodAttributes methodAttributes,
-			io.swagger.v3.oas.annotations.responses.ApiResponse apiResponseAnnotation,
-			ApiResponse apiResponse, boolean openapi31) {
-		buildContentFromDoc(components, apiResponsesOp, methodAttributes, apiResponseAnnotation, apiResponse, openapi31, null);
-	}
-
-	/**
 	 * Build content from doc, resolving the properties of the extensions of each content as
 	 * configured by {@code springdoc.api-docs.resolve-extensions-properties}.
 	 *

@@ -722,7 +722,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 
 			// RequestBody in Operation
 			requestBuilder.getRequestBodyBuilder()
-					.buildRequestBodyFromDoc(requestBodyDoc, methodAttributes, components,
+					.buildRequestBodyFromDoc(requestBodyDoc, null, methodAttributes, components,
 							methodAttributes.getJsonViewAnnotationForRequestBody(), locale)
 					.ifPresent(operation::setRequestBody);
 			// requests

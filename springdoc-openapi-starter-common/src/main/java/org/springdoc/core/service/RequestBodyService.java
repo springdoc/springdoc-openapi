@@ -192,51 +192,6 @@ public class RequestBodyService {
 	}
 
 	/**
-	 * Build request body from doc optional.
-	 *
-	 * @param requestBody      the request body
-	 * @param methodAttributes the method attributes
-	 * @param components       the components
-	 * @return the optional
-	 */
-	public Optional<RequestBody> buildRequestBodyFromDoc(io.swagger.v3.oas.annotations.parameters.RequestBody requestBody,
-			MethodAttributes methodAttributes, Components components) {
-		return this.buildRequestBodyFromDoc(requestBody, null, methodAttributes, components, null, null);
-	}
-
-	/**
-	 * Build request body from doc optional.
-	 *
-	 * @param requestBody        the request body
-	 * @param methodAttributes   the method attributes
-	 * @param components         the components
-	 * @param jsonViewAnnotation the json view annotation
-	 * @param locale             the locale
-	 * @return the optional
-	 */
-	public Optional<RequestBody> buildRequestBodyFromDoc(io.swagger.v3.oas.annotations.parameters.RequestBody requestBody,
-			MethodAttributes methodAttributes, Components components, JsonView jsonViewAnnotation, Locale locale) {
-		return this.buildRequestBodyFromDoc(requestBody, null, methodAttributes,
-				components, jsonViewAnnotation, locale);
-	}
-
-	/**
-	 * Build request body from doc optional.
-	 *
-	 * @param requestBody      the request body
-	 * @param requestBodyOp    the request body op
-	 * @param methodAttributes the method attributes
-	 * @param components       the components
-	 * @param locale           the locale
-	 * @return the optional
-	 */
-	public Optional<RequestBody> buildRequestBodyFromDoc(
-			io.swagger.v3.oas.annotations.parameters.RequestBody requestBody, RequestBody requestBodyOp, MethodAttributes methodAttributes,
-			Components components, Locale locale) {
-		return this.buildRequestBodyFromDoc(requestBody, requestBodyOp, methodAttributes, components, null, locale);
-	}
-
-	/**
 	 * Calculate request body info.
 	 *
 	 * @param components       the components
@@ -285,7 +240,7 @@ public class RequestBodyService {
 		}
 
 		if (requestBodyDoc != null)
-			requestBody = this.buildRequestBodyFromDoc(requestBodyDoc, methodAttributes, components).orElse(requestBody);
+			requestBody = this.buildRequestBodyFromDoc(requestBodyDoc, null, methodAttributes, components, null, null).orElse(requestBody);
 
 		Schema<?> schema = parameterBuilder.calculateSchema(components, parameterInfo, requestBodyInfo,
 				methodAttributes.getJsonViewAnnotationForRequestBody());

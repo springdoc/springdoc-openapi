@@ -188,24 +188,6 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	}
 
 	/**
-	 * Gets content.
-	 *
-	 * @param annotationContents the annotation contents
-	 * @param classTypes         the class types
-	 * @param methodTypes        the method types
-	 * @param schema             the schema
-	 * @param components         the components
-	 * @param jsonViewAnnotation the json view annotation
-	 * @param openapi31          the openapi 31
-	 * @return the content
-	 */
-	public static Optional<Content> getContent(io.swagger.v3.oas.annotations.media.Content[] annotationContents,
-			String[] classTypes, String[] methodTypes, Schema schema, Components components,
-			JsonView jsonViewAnnotation, boolean openapi31) {
-		return getContent(annotationContents, classTypes, methodTypes, schema, components, jsonViewAnnotation, openapi31, null, null);
-	}
-
-	/**
 	 * Gets content, resolving the properties of the extensions of each content as configured
 	 * by {@code springdoc.api-docs.resolve-extensions-properties}.
 	 *
