@@ -42,6 +42,7 @@ import org.springdoc.core.service.OperationService;
 import org.springdoc.core.versions.SpringDocVersionStrategy;
 import org.springdoc.webflux.core.visitor.RouterFunctionVisitor;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -111,8 +112,9 @@ public abstract class OpenApiResource extends AbstractOpenApiResource {
 	protected Mono<byte[]> openapiJson(ServerHttpRequest serverHttpRequest, String apiDocsUrl, Locale locale)
 			throws JacksonException {
 		String serverBaseUrl = calculateServerUrl(serverHttpRequest, apiDocsUrl, locale);
-		OpenAPI openAPI = this.getOpenApi(serverBaseUrl, locale);
-		return Mono.just(writeJsonValue(openAPI));
+		// the description is built and written off the event loop: building it can take time and wait for a lock
+		return Mono.fromCallable(() -> writeJsonValue(this.getOpenApi(serverBaseUrl, locale)))
+				.subscribeOn(Schedulers.boundedElastic());
 	}
 
 	/**
@@ -127,8 +129,9 @@ public abstract class OpenApiResource extends AbstractOpenApiResource {
 	protected Mono<byte[]> openapiYaml(ServerHttpRequest serverHttpRequest, String apiDocsUrl, Locale locale)
 			throws JacksonException {
 		String serverBaseUrl = calculateServerUrl(serverHttpRequest, apiDocsUrl, locale);
-		OpenAPI openAPI = this.getOpenApi(serverBaseUrl, locale);
-		return Mono.just(writeYamlValue(openAPI));
+		// the description is built and written off the event loop: building it can take time and wait for a lock
+		return Mono.fromCallable(() -> writeYamlValue(this.getOpenApi(serverBaseUrl, locale)))
+				.subscribeOn(Schedulers.boundedElastic());
 	}
 
 	/**
