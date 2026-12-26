@@ -19,7 +19,9 @@ package test.org.springdoc.api.v31.app198;
 import java.math.BigDecimal;
 
 import io.swagger.v3.oas.models.media.Schema;
+import org.junit.jupiter.api.Nested;
 import org.springdoc.core.utils.SpringDocUtils;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -35,5 +37,9 @@ public class SpringDocApp198Test extends AbstractSpringDocTest {
 
 	@SpringBootApplication
 	static class SpringDocTestApp {}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
 
 }
