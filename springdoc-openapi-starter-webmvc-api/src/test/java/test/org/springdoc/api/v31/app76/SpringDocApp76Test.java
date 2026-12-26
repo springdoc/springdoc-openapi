@@ -22,6 +22,8 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -44,4 +46,9 @@ public class SpringDocApp76Test extends AbstractSpringDocTest {
 							new SecurityRequirement().addList("bearer-jwt", Arrays.asList("read", "write")));
 		}
 	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }

@@ -17,11 +17,17 @@
 package test.org.springdoc.api.v31.app90;
 
 
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 /**
  * The type Spring doc app 90 test.
  */
 class SpringDocApp90Test extends AbstractSpringDocTest {
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
 
 }

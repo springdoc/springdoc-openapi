@@ -16,6 +16,8 @@
 
 package test.org.springdoc.api.v31.app6;
 
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.test.context.TestPropertySource;
@@ -23,5 +25,8 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = "springdoc.remove-broken-reference-definitions=false")
 public class SpringDocApp6Test extends AbstractSpringDocTest {
 
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
 
 }

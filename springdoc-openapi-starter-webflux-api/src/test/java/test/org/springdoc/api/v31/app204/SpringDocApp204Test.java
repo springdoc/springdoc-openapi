@@ -16,6 +16,8 @@
 
 package test.org.springdoc.api.v31.app204;
 
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -31,4 +33,9 @@ public class SpringDocApp204Test extends AbstractSpringDocTest {
 	@SpringBootApplication
 	@ComponentScan(basePackages = { "org.springdoc", "test.org.springdoc.api.v31.app204" })
 	static class SpringDocTestApp {}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }

@@ -16,9 +16,14 @@
 
 package test.org.springdoc.api.v31.app49;
 
+import org.junit.jupiter.api.Nested;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 public class SpringDocApp49Test extends AbstractSpringDocTest {
 
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
 
 }
