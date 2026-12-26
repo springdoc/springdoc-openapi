@@ -16,12 +16,17 @@
 
 package test.org.springdoc.api.v31.app14
 
+import org.junit.jupiter.api.Nested
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import test.org.springdoc.api.v30.AbstractKotlinSpringDocV30NestedTest
 import test.org.springdoc.api.v31.AbstractKotlinSpringDocMVCTest
 
 class SpringDocApp14Test : AbstractKotlinSpringDocMVCTest() {
 
 	@SpringBootApplication
 	class DemoApplication
+
+	@Nested
+	inner class OpenApi30 : AbstractKotlinSpringDocV30NestedTest()
 
 }

@@ -18,6 +18,7 @@ package test.org.springdoc.api.v31.app17
 
 import jakarta.validation.constraints.NotEmpty
 import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Nested
 import org.springdoc.core.customizers.DelegatingMethodParameterCustomizer
 import org.springdoc.core.extractor.DelegatingMethodParameter
 import org.springdoc.core.utils.Constants.SPRINGDOC_DEFAULT_FLAT_PARAM_OBJECT
@@ -25,6 +26,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.core.MethodParameter
 import org.springframework.test.context.TestPropertySource
+import test.org.springdoc.api.v30.AbstractKotlinSpringDocV30NestedTest
 import test.org.springdoc.api.v31.AbstractKotlinSpringDocMVCTest
 
 @TestPropertySource(properties = ["$SPRINGDOC_DEFAULT_FLAT_PARAM_OBJECT=true"])
@@ -64,4 +66,8 @@ class SpringDocApp17Test : AbstractKotlinSpringDocMVCTest() {
 			}
 		}
 	}
+
+	@Nested
+	inner class OpenApi30 : AbstractKotlinSpringDocV30NestedTest()
+
 }
