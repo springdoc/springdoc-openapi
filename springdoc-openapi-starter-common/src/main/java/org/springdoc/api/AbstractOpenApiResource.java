@@ -48,8 +48,10 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.json.JsonWriteFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator.Feature;
 import io.swagger.v3.core.filter.SpecFilter;
@@ -1441,17 +1443,12 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @throws JsonProcessingException the json processing exception
 	 */
 	protected byte[] writeYamlValue(OpenAPI openAPI) throws JsonProcessingException {
-		String result;
 		ObjectMapper objectMapper = springDocProviders.yamlMapper();
 		if (springDocConfigProperties.isWriterWithOrderByKeys())
 			ObjectMapperProvider.sortOutput(objectMapper, springDocConfigProperties);
 		YAMLFactory factory = (YAMLFactory) objectMapper.getFactory();
 		factory.configure(Feature.USE_NATIVE_TYPE_ID, false);
-		if (!springDocConfigProperties.isWriterWithDefaultPrettyPrinter())
-			result = objectMapper.writerFor(OpenAPI.class).writeValueAsString(openAPI);
-		else
-			result = objectMapper.writerWithDefaultPrettyPrinter().forType(OpenAPI.class).writeValueAsString(openAPI);
-		return result.getBytes(StandardCharsets.UTF_8);
+		return writeValue(objectMapper.writer(), openAPI);
 	}
 
 	/**
@@ -1512,15 +1509,25 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @throws JsonProcessingException the json processing exception
 	 */
 	protected byte[] writeJsonValue(OpenAPI openAPI) throws JsonProcessingException {
-		String result;
 		ObjectMapper objectMapper = springDocProviders.jsonMapper();
 		if (springDocConfigProperties.isWriterWithOrderByKeys())
 			ObjectMapperProvider.sortOutput(objectMapper, springDocConfigProperties);
-		if (!springDocConfigProperties.isWriterWithDefaultPrettyPrinter())
-			result = objectMapper.writerFor(OpenAPI.class).writeValueAsString(openAPI);
-		else
-			result = objectMapper.writerWithDefaultPrettyPrinter().forType(OpenAPI.class).writeValueAsString(openAPI);
-		return result.getBytes(StandardCharsets.UTF_8);
+		// keep the characters outside the BMP as UTF-8, like the String based writer did
+		return writeValue(objectMapper.writer().with(JsonWriteFeature.COMBINE_UNICODE_SURROGATES_IN_UTF8), openAPI);
+	}
+
+	/**
+	 * Writes the OpenAPI description as UTF-8 bytes, following the springdoc writer properties.
+	 *
+	 * @param writer  the object writer
+	 * @param openAPI the open api
+	 * @return the bytes
+	 * @throws JsonProcessingException the json processing exception
+	 */
+	private byte[] writeValue(ObjectWriter writer, OpenAPI openAPI) throws JsonProcessingException {
+		if (springDocConfigProperties.isWriterWithDefaultPrettyPrinter())
+			writer = writer.withDefaultPrettyPrinter();
+		return writer.forType(OpenAPI.class).writeValueAsBytes(openAPI);
 	}
 
 	/**
