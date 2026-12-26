@@ -943,15 +943,6 @@ public class SpringDocConfigProperties {
 	}
 
 	/**
-	 * Sets override with generic response.
-	 *
-	 * @param overrideWithGenericResponse the override with generic response
-	 */
-	public void setOverrideWithGenericResponse(boolean overrideWithGenericResponse) {
-		this.overrideWithGenericResponse = overrideWithGenericResponse;
-	}
-
-	/**
 	 * Gets default override with generic response.
 	 *
 	 * @return the default override with generic response
