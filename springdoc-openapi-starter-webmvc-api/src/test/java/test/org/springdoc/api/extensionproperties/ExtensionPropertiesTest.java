@@ -29,6 +29,7 @@ import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.AbstractCommonTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
@@ -88,6 +89,7 @@ class ExtensionPropertiesTest {
 		}
 	}
 
+	@SpringBootTest
 	@ContextConfiguration(classes = TestApplication.class)
 	@TestPropertySource(properties = "test.owner=" + OWNER)
 	abstract static class ExtensionPropertiesTests extends AbstractCommonTest {

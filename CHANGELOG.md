@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- #3508 – With `springdoc.api-docs.resolve-extensions-properties` enabled, the properties of the extensions of `@RequestBody`, of the `@Content` of request bodies and responses, and of `@OpenAPIDefinition` are resolved, like those of operations, parameters and responses
 - #3499 – The API docs are generated when a parameter documented with `content` has a constraint such as `@Size`, `@Min` or `@Pattern`, instead of failing with a `NullPointerException`
 - #3500 – The `accept`, `contentType` and `queryParam` predicates of a nested router function apply to the routes of the nest only, instead of also to the routes declared after it
 - #3501 – An optional request part, such as a nullable Kotlin parameter or an `Optional` one, is not listed as required in the `multipart/form-data` schema
