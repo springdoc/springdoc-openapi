@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import org.springdoc.core.converters.PageOpenAPIConverter;
 import org.springdoc.core.converters.PageableOpenAPIConverter;
+import org.springdoc.core.converters.SortOpenAPIConverter;
 import org.springdoc.core.customizers.DataRestDelegatingMethodParameterCustomizer;
 import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springdoc.core.providers.RepositoryRestConfigurationProvider;
@@ -41,10 +42,11 @@ import org.springframework.data.web.config.SpringDataWebSettings;
 
 import static org.springdoc.core.utils.Constants.SPRINGDOC_ENABLED;
 import static org.springdoc.core.utils.Constants.SPRINGDOC_PAGEABLE_CONVERTER_ENABLED;
+import static org.springdoc.core.utils.Constants.SPRINGDOC_SORT_CONVERTER_ENABLED;
 import static org.springdoc.core.utils.SpringDocUtils.getConfig;
 
 /**
- * The type Spring doc pageable configuration.
+ * The type Spring doc pageable configuration: the Spring Data Pageable, Page and Sort support.
  *
  * @author bnasslahsen
  */
@@ -80,6 +82,21 @@ public class SpringDocPageableConfiguration {
 	 * @param objectMapperProvider the object mapper provider
 	 * @return the page open api converter
 	 */
+	/**
+	 * Sort open api converter.
+	 *
+	 * @param objectMapperProvider the object mapper provider
+	 * @return the sort open api converter
+	 */
+	@Bean
+	@ConditionalOnMissingBean
+	@ConditionalOnProperty(name = SPRINGDOC_SORT_CONVERTER_ENABLED, matchIfMissing = true)
+	@Lazy(false)
+	SortOpenAPIConverter sortOpenAPIConverter(ObjectMapperProvider objectMapperProvider) {
+		getConfig().replaceParameterObjectWithClass(org.springframework.data.domain.Sort.class, org.springdoc.core.converters.models.Sort.class);
+		return new SortOpenAPIConverter(objectMapperProvider);
+	}
+
 	@Bean
 	@ConditionalOnMissingBean
 	@ConditionalOnClass({ PagedModel.class, SpringDataWebSettings.class })
