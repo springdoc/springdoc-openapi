@@ -177,6 +177,11 @@ public class SpringDocHints implements RuntimeHintsRegistrar {
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
 		hints.proxies()
 				.registerJdkProxy(org.springframework.web.context.request.NativeWebRequest.class);
+		// annotations synthesized by DataRestDelegatingMethodParameterCustomizer
+		hints.proxies()
+				.registerJdkProxy(io.swagger.v3.oas.annotations.Parameter.class)
+				.registerJdkProxy(io.swagger.v3.oas.annotations.media.Schema.class)
+				.registerJdkProxy(io.swagger.v3.oas.annotations.media.ArraySchema.class);
 		hints.reflection()
 				.registerType(java.lang.Module.class,
 						hint -> hint.withMembers(MemberCategory.ACCESS_DECLARED_FIELDS,
