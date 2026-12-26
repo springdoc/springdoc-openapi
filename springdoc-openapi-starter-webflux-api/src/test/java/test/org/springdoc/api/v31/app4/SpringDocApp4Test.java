@@ -23,8 +23,10 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.junit.jupiter.api.Nested;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 
 public class SpringDocApp4Test extends AbstractSpringDocTest {
 
@@ -42,4 +44,9 @@ public class SpringDocApp4Test extends AbstractSpringDocTest {
 							.license(new License().name("Apache 2.0").url("http://springdoc.org")));
 		}
 	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }
