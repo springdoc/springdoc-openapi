@@ -16,10 +16,10 @@
 
 package org.springdoc.core.fn.builders.discriminatormapping;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Discriminator mapping builder.
@@ -86,28 +86,7 @@ public class Builder {
 	 * @return the discriminator mapping
 	 */
 	public DiscriminatorMapping build() {
-		return new DiscriminatorMapping() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String value() {
-				return value;
-			}
-
-			@Override
-			public Class<?> schema() {
-				return schema;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, DiscriminatorMapping.class);
 	}
 
 }

@@ -16,9 +16,9 @@
 
 package org.springdoc.core.fn.builders.linkparameter;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.links.LinkParameter;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Link parameter builder.
@@ -80,23 +80,7 @@ public class Builder {
 	 * @return the link parameter
 	 */
 	public LinkParameter build() {
-		return new LinkParameter() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String name() {
-				return name;
-			}
-
-			@Override
-			public String expression() {
-				return expression;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, LinkParameter.class);
 	}
 }
 

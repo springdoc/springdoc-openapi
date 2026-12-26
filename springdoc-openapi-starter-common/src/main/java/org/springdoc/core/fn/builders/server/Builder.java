@@ -16,12 +16,12 @@
 
 package org.springdoc.core.fn.builders.server;
 
-import java.lang.annotation.Annotation;
 
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.servers.Server;
 import io.swagger.v3.oas.annotations.servers.ServerVariable;
 import org.apache.commons.lang3.ArrayUtils;
+import org.springdoc.core.fn.builders.BuilderAnnotations;
 
 /**
  * The type Server builder.
@@ -117,32 +117,6 @@ public class Builder {
 	 * @return the server
 	 */
 	public Server build() {
-		return new Server() {
-
-			@Override
-			public Class<? extends Annotation> annotationType() {
-				return null;
-			}
-
-			@Override
-			public String url() {
-				return url;
-			}
-
-			@Override
-			public String description() {
-				return description;
-			}
-
-			@Override
-			public ServerVariable[] variables() {
-				return variables;
-			}
-
-			@Override
-			public Extension[] extensions() {
-				return extensions;
-			}
-		};
+		return BuilderAnnotations.synthesize(this, Server.class);
 	}
 }
