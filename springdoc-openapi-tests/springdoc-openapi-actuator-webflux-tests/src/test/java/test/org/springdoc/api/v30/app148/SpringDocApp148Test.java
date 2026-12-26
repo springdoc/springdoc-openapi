@@ -30,12 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*",
 				"springdoc.show-actuator=true",
 				"management.endpoints.web.exposure.exclude=functions, shutdown",
-				"management.server.port=9288",
-				"server.port=6266",
+				"management.server.port=0",
 				"springdoc.use-management-port=true",
 				"management.server.base-path=/test",
 				"management.endpoints.web.base-path=/application" })

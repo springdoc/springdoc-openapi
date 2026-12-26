@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:6376/toto/titi",
+      "url": "http://localhost:${local.server.port}/toto/titi",
       "description": "Generated server url"
     }
   ],
