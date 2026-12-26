@@ -18,8 +18,10 @@ package test.org.springdoc.api.v31.app6;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.springdoc.core.data.SpringDocJackson2HalModule;
 import org.springdoc.core.providers.ObjectMapperProvider;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 import test.org.springdoc.api.v31.AbstractSpringDocTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -43,6 +45,10 @@ public class SpringDocApp6Test extends AbstractSpringDocTest {
 
 	@SpringBootApplication
 	static class SpringDocTestApp {
+	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
 	}
 
 }
