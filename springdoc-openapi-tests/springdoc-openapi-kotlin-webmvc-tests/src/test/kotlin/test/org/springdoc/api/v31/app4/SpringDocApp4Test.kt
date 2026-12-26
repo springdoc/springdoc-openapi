@@ -16,8 +16,10 @@
 
 package test.org.springdoc.api.v31.app4
 
+import org.junit.jupiter.api.Nested
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.ComponentScan
+import test.org.springdoc.api.v30.AbstractKotlinSpringDocV30NestedTest
 import test.org.springdoc.api.v31.AbstractKotlinSpringDocMVCTest
 
 class SpringDocApp4Test : AbstractKotlinSpringDocMVCTest() {
@@ -25,5 +27,8 @@ class SpringDocApp4Test : AbstractKotlinSpringDocMVCTest() {
 	@SpringBootApplication
 	@ComponentScan(basePackages = ["org.springdoc", "test.org.springdoc.api.v31.app4"])
 	class DemoApplication
+
+	@Nested
+	inner class OpenApi30 : AbstractKotlinSpringDocV30NestedTest()
 
 }

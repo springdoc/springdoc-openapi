@@ -16,11 +16,13 @@
 
 package test.org.springdoc.api.v31.app7
 
+import org.junit.jupiter.api.Nested
 import org.springframework.aop.framework.ProxyFactory
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.support.GenericApplicationContext
+import test.org.springdoc.api.v30.AbstractKotlinSpringDocV30NestedTest
 import test.org.springdoc.api.v31.AbstractKotlinSpringDocMVCTest
 
 class SpringDocApp7Test : AbstractKotlinSpringDocMVCTest() {
@@ -40,5 +42,8 @@ class SpringDocApp7Test : AbstractKotlinSpringDocMVCTest() {
 			return proxyFactory.proxy as T
 		}
 	}
+
+	@Nested
+	inner class OpenApi30 : AbstractKotlinSpringDocV30NestedTest()
 
 }
