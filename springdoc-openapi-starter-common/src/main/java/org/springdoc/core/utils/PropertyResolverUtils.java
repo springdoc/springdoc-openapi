@@ -35,7 +35,6 @@ import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.context.support.DelegatingMessageSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
-import org.springframework.context.NoSuchMessageException;
 import org.springframework.util.CollectionUtils;
 
 /**
