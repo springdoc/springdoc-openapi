@@ -40,7 +40,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.Executors;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
@@ -260,14 +259,17 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 				.findAny()
 				.orElse(null);
 		if (springDocConfigProperties.isPreLoadingEnabled()) {
-			if (CollectionUtils.isEmpty(springDocConfigProperties.getPreLoadingLocales())) {
-				Executors.newSingleThreadExecutor().execute(this::getOpenApi);
-			}
-			else {
-				for (String locale : springDocConfigProperties.getPreLoadingLocales()) {
-					Executors.newSingleThreadExecutor().execute(() -> this.getOpenApi(null, Locale.forLanguageTag(locale)));
-				}
-			}
+			// One daemon thread per resource: the builds are serialized by the resource lock anyway,
+			// and an executor per locale left idle non-daemon threads behind.
+			List<String> preLoadingLocales = springDocConfigProperties.getPreLoadingLocales();
+			Thread preLoading = new Thread(() -> {
+				if (CollectionUtils.isEmpty(preLoadingLocales))
+					getOpenApi();
+				else
+					preLoadingLocales.forEach(locale -> getOpenApi(null, Locale.forLanguageTag(locale)));
+			}, "springdoc-preloading-" + groupName);
+			preLoading.setDaemon(true);
+			preLoading.start();
 		}
 	}
 
@@ -1596,9 +1598,16 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @param locale the locale
 	 */
 	protected void initOpenAPIBuilder(Locale locale) {
-		locale = selectLocale(locale);
-		if (openAPIService.getCachedOpenAPI(locale) != null && springDocConfigProperties.isCacheDisabled()) {
-			openAPIService = openAPIBuilderObjectFactory.getObject();
+		Locale selectedLocale = selectLocale(locale);
+		// under the lock: getOpenApi reads openAPIService several times while building
+		reentrantLock.lock();
+		try {
+			if (openAPIService.getCachedOpenAPI(selectedLocale) != null && springDocConfigProperties.isCacheDisabled()) {
+				openAPIService = openAPIBuilderObjectFactory.getObject();
+			}
+		}
+		finally {
+			reentrantLock.unlock();
 		}
 	}
 
