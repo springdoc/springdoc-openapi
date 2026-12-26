@@ -27,11 +27,13 @@ import java.util.AbstractMap;
 import java.util.Collection;
 import java.util.Map.Entry;
 import io.swagger.v3.oas.models.examples.Example;
+import org.junit.jupiter.api.Nested;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.Resource;
 import org.springframework.util.FileCopyUtils;
+import test.org.springdoc.api.v30.AbstractSpringDocV30NestedTest;
 
 /**
  * The type Spring doc app 90 test.
@@ -93,4 +95,9 @@ class SpringDocApp90Test extends AbstractSpringDocTest {
 			return entry;
 		}
 	}
+
+	@Nested
+	class OpenApi30 extends AbstractSpringDocV30NestedTest {
+	}
+
 }
