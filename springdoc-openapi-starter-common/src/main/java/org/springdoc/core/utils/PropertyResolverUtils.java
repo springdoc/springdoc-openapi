@@ -33,7 +33,6 @@ import org.springdoc.core.properties.SpringDocConfigProperties;
 
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.MessageSource;
-import org.springframework.context.NoSuchMessageException;
 import org.springframework.util.CollectionUtils;
 
 /**
@@ -91,13 +90,13 @@ public class PropertyResolverUtils {
 	public String resolve(String parameterProperty, Locale locale) {
 		String result = parameterProperty;
 		if (parameterProperty != null) {
-			if (!springDocConfigProperties.isDisableI18n())
-				try {
-					result = messageSource.getMessage(parameterProperty, null, locale);
-				}
-				catch (NoSuchMessageException ex) {
-					LOGGER.trace(ex.getMessage());
-				}
+			if (!springDocConfigProperties.isDisableI18n()) {
+				// A null default message returns null instead of throwing NoSuchMessageException,
+				// which is costly and the common case: most texts are not message keys.
+				String message = messageSource.getMessage(parameterProperty, null, null, locale);
+				if (message != null)
+					result = message;
+			}
 			if (parameterProperty.equals(result))
 				try {
 					result = factory.resolveEmbeddedValue(parameterProperty);
