@@ -204,7 +204,7 @@ public class SpringDocAiAutoConfiguration {
 		/**
 		 * The polling interval in milliseconds when waiting for the OpenAPI spec.
 		 */
-		private static final long POLL_INTERVAL_MS = 500;
+		private static final long POLL_INTERVAL_MS = 50;
 
 		/**
 		 * Registers MCP tools after all singletons are instantiated.
