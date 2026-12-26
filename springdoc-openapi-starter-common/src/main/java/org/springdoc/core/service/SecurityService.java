@@ -242,7 +242,7 @@ public class SecurityService {
 
 		if (StringUtils.isNotBlank(securityScheme.name())) {
 			key = securityScheme.name();
-			if (SecuritySchemeType.APIKEY.toString().equals(securitySchemeObject.getType().toString()))
+			if (securityScheme.type() == SecuritySchemeType.APIKEY)
 				securitySchemeObject.setName(securityScheme.name());
 		}
 		if (StringUtils.isNotBlank(securityScheme.paramName()))
