@@ -55,6 +55,7 @@ public class SpringDocWebServerConfiguration {
     static class EmbeddedWebServerConfiguration {
 
         @Bean
+        @ConditionalOnMissingBean(SpringDocWebServerContext.class)
         SpringDocWebServerContext webServerPortProvider(ObjectProvider<ServerProperties> serverPropertiesProvider) {
             return new SpringDocWebServerPortListener(serverPropertiesProvider);
         }
