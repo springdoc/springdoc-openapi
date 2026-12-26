@@ -142,7 +142,8 @@ public abstract class OpenApiResource extends AbstractOpenApiResource {
 	protected void getPaths(Map<String, Object> restControllers, Locale locale, OpenAPI openAPI) {
 		Optional<SpringWebProvider> springWebProviderOptional = springDocProviders.getSpringWebProvider();
 		springWebProviderOptional.ifPresent(springWebProvider -> {
-			Map<RequestMappingInfo, HandlerMethod> map = springWebProvider.getHandlerMethods();
+			// copy: the provider caches the map, and it is shared by every group and locale
+			Map<RequestMappingInfo, HandlerMethod> map = new LinkedHashMap<>(springWebProvider.getHandlerMethods());
 			Optional<ActuatorProvider> actuatorProviderOptional = springDocProviders.getActuatorProvider();
 			if (actuatorProviderOptional.isPresent() && springDocConfigProperties.isShowActuator()) {
 				Map<RequestMappingInfo, HandlerMethod> actuatorMap = actuatorProviderOptional.get().getMethods();
