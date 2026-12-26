@@ -1,3 +1,6 @@
+server:
+  # the cached test contexts are closed at JVM exit: do not wait for the open connections to end
+  shutdown: immediate
 spring:
   main:
     banner-mode: "off"
