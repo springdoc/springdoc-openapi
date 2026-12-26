@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
@@ -201,6 +202,27 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	public static Optional<Content> getContent(io.swagger.v3.oas.annotations.media.Content[] annotationContents,
 			String[] classTypes, String[] methodTypes, Schema schema, Components components,
 			JsonView jsonViewAnnotation, boolean openapi31) {
+		return getContent(annotationContents, classTypes, methodTypes, schema, components, jsonViewAnnotation, openapi31, null, null);
+	}
+
+	/**
+	 * Gets content, resolving the properties of the extensions of each content as configured
+	 * by {@code springdoc.api-docs.resolve-extensions-properties}.
+	 *
+	 * @param annotationContents    the annotation contents
+	 * @param classTypes            the class types
+	 * @param methodTypes           the method types
+	 * @param schema                the schema
+	 * @param components            the components
+	 * @param jsonViewAnnotation    the json view annotation
+	 * @param openapi31             the openapi 31
+	 * @param propertyResolverUtils the property resolver utils, or null to keep the extensions unresolved
+	 * @param locale                the locale
+	 * @return the content
+	 */
+	public static Optional<Content> getContent(io.swagger.v3.oas.annotations.media.Content[] annotationContents,
+			String[] classTypes, String[] methodTypes, Schema schema, Components components,
+			JsonView jsonViewAnnotation, boolean openapi31, PropertyResolverUtils propertyResolverUtils, Locale locale) {
 		if (ArrayUtils.isEmpty(annotationContents)) {
 			return Optional.empty();
 		}
@@ -211,7 +233,7 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 			MediaType mediaType = getMediaType(schema, components, jsonViewAnnotation, annotationContent, openapi31);
 			ExampleObject[] examples = annotationContent.examples();
 			setExamples(mediaType, examples);
-			addExtension(annotationContent, mediaType, openapi31);
+			addExtension(annotationContent, mediaType, openapi31, propertyResolverUtils, locale);
 			Encoding[] encodings = annotationContent.encoding();
 			addEncodingToMediaType(jsonViewAnnotation, mediaType, encodings, openapi31);
 			if (StringUtils.isNotBlank(annotationContent.mediaType())) {
@@ -343,13 +365,17 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	/**
 	 * Add extension.
 	 *
-	 * @param annotationContent the annotation content
-	 * @param mediaType         the media type
-	 * @param openapi31         the openapi 31
+	 * @param annotationContent     the annotation content
+	 * @param mediaType             the media type
+	 * @param openapi31             the openapi 31
+	 * @param propertyResolverUtils the property resolver utils, or null to keep the extensions unresolved
+	 * @param locale                the locale
 	 */
 	private static void addExtension(io.swagger.v3.oas.annotations.media.Content annotationContent,
-			MediaType mediaType, boolean openapi31) {
-		if (annotationContent.extensions().length > 0) {
+			MediaType mediaType, boolean openapi31, PropertyResolverUtils propertyResolverUtils, Locale locale) {
+		if (propertyResolverUtils != null)
+			propertyResolverUtils.resolveExtensions(locale, annotationContent.extensions()).forEach(mediaType::addExtension);
+		else if (annotationContent.extensions().length > 0) {
 			Map<String, Object> extensions = AnnotationsUtils.getExtensions(openapi31, annotationContent.extensions());
 			extensions.forEach(mediaType::addExtension);
 		}
