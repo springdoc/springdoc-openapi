@@ -21,7 +21,6 @@ import java.lang.reflect.Type;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -31,6 +30,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonView;
@@ -86,7 +86,7 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	/**
 	 * The constant ANNOTATIONS_TO_IGNORE.
 	 */
-	private static final List<Class> ANNOTATIONS_TO_IGNORE = Collections.synchronizedList(new ArrayList<>());
+	private static final Set<Class> ANNOTATIONS_TO_IGNORE = new CopyOnWriteArraySet<>();
 
 	/**
 	 * The reusable context
@@ -297,11 +297,7 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	 */
 	@SuppressWarnings("unchecked")
 	public static boolean isAnnotationToIgnore(MethodParameter parameter) {
-		List<Class> snapshot;
-		synchronized (ANNOTATIONS_TO_IGNORE) {
-			snapshot = new ArrayList<>(ANNOTATIONS_TO_IGNORE);
-		}
-		boolean annotationFirstCheck = snapshot.stream().anyMatch(annotation ->
+		boolean annotationFirstCheck = ANNOTATIONS_TO_IGNORE.stream().anyMatch(annotation ->
 				(parameter.getParameterIndex() != -1 && AnnotationUtils.findAnnotation(parameter.getMethod().getParameters()[parameter.getParameterIndex()], annotation) != null)
 						|| AnnotationUtils.findAnnotation(parameter.getParameterType(), annotation) != null);
 
@@ -309,8 +305,8 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 			return true;
 
 		return Arrays.stream(parameter.getParameterAnnotations()).anyMatch(annotation ->
-				snapshot.contains(annotation.annotationType())
-						|| snapshot.stream().anyMatch(annotationToIgnore -> annotation.annotationType().getDeclaredAnnotation(annotationToIgnore) != null));
+				ANNOTATIONS_TO_IGNORE.contains(annotation.annotationType())
+						|| ANNOTATIONS_TO_IGNORE.stream().anyMatch(annotationToIgnore -> annotation.annotationType().getDeclaredAnnotation(annotationToIgnore) != null));
 	}
 
 	/**
@@ -320,11 +316,7 @@ public class SpringDocAnnotationsUtils extends AnnotationsUtils {
 	 * @return the boolean
 	 */
 	public static boolean isAnnotationToIgnore(Type type) {
-		List<Class> snapshot;
-		synchronized (ANNOTATIONS_TO_IGNORE) {
-			snapshot = new ArrayList<>(ANNOTATIONS_TO_IGNORE);
-		}
-		return snapshot.stream().anyMatch(
+		return ANNOTATIONS_TO_IGNORE.stream().anyMatch(
 				annotation -> (type instanceof Class
 						&& AnnotationUtils.findAnnotation((Class<?>) type, annotation) != null));
 	}
