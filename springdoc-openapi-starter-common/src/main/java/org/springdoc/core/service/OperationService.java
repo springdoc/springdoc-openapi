@@ -146,7 +146,7 @@ public class OperationService {
 		}
 
 		// RequestBody in Operation
-		requestBodyService.buildRequestBodyFromDoc(apiOperation.requestBody(), operation.getRequestBody(), methodAttributes, components, locale)
+		requestBodyService.buildRequestBodyFromDoc(apiOperation.requestBody(), operation.getRequestBody(), methodAttributes, components, null, locale)
 				.ifPresent(operation::setRequestBody);
 
 		// build response
