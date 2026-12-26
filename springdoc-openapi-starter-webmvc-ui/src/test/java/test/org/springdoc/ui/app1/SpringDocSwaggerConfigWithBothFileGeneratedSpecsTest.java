@@ -21,7 +21,6 @@ import test.org.springdoc.ui.AbstractSpringDocActuatorTest;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
 
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,11 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 	The expectation is that the openapi.yml file will be shown together with the generated ones.
  */
-@DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "spring.jackson.property-naming-strategy=UPPER_CAMEL_CASE", "springdoc.show-actuator=true",
 				"management.endpoints.web.base-path=/management",
-				"server.servlet.context-path=/demo/api", "management.server.port=9302", "management.server.base-path=/demo/api",
+				"server.servlet.context-path=/demo/api", "management.server.port=0", "management.server.base-path=/demo/api",
 				"springdoc.swagger-ui.urls[0].url=/api-docs/xxx/v1/openapi.yml",
 				"springdoc.swagger-ui.urls[0].name=toto",
 		})

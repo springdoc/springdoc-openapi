@@ -34,11 +34,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.skyscreamer.jsonassert.JSONAssert.assertEquals;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = { "spring.webflux.base-path=/test",
 				"server.request.header.forwarded.strategy=framework",
 				"server.request.header.forwarded.use-prefix=true",
-				"server.port=9318",
 				"springdoc.swagger-ui.path=/documentation/swagger-ui.html",
 				"springdoc.api-docs.path=/documentation/v3/api-docs" })
 

@@ -33,9 +33,8 @@ import org.springframework.test.context.TestPropertySource;
 
 import static org.springdoc.core.utils.Constants.ALL_PATTERN;
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = { "springdoc.show-actuator=true",
-		"server.port=62233",
 		"springdoc.group-configs[0].group=group-actuator-as-properties",
 		"springdoc.group-configs[0].paths-to-match=${management.endpoints.web.base-path:/actuator}/**",
 		"management.endpoints.enabled-by-default=true",

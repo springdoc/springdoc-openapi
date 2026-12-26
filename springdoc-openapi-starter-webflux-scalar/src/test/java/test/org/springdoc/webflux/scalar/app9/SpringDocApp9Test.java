@@ -28,8 +28,7 @@ import static org.springdoc.scalar.ScalarConstants.SCALAR_DEFAULT_PATH;
 import static test.org.springdoc.webflux.scalar.app9.WebConfig.BASE_PATH;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT,
-		properties = { "server.port=9520" })
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class SpringDocApp9Test extends AbstractCommonTest {
 
 	@Test

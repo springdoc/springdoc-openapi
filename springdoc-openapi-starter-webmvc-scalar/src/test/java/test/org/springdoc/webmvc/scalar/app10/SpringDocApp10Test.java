@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "management.endpoints.web.exposure.include=*", "springdoc.use-management-port=true",
-				"management.server.port=9492", "management.endpoints.web.base-path="+ SpringDocApp10Test.ACTUATOR_BASE_PATH })
+				"management.server.port=0", "management.endpoints.web.base-path="+ SpringDocApp10Test.ACTUATOR_BASE_PATH })
 class SpringDocApp10Test extends AbstractSpringDocActuatorTest {
 
 	static final String ACTUATOR_BASE_PATH = "/application";
