@@ -66,6 +66,18 @@ public class WebConversionServiceProvider implements InitializingBean, Applicati
 	private static final String REACTIVE_APPLICATION_CONTEXT_CLASS = "org.springframework.boot.web.context.reactive.ReactiveWebApplicationContext";
 
 	/**
+	 * The {@code converters} field of {@link GenericConversionService}, looked up once.
+	 */
+	@Nullable
+	private static final Field CONVERSION_SERVICE_CONVERTERS_FIELD = FieldUtils.getDeclaredField(GenericConversionService.class, CONVERTERS, true);
+
+	/**
+	 * The {@code converters} map field of the {@code GenericConversionService.Converters} holder, looked up on first use.
+	 */
+	@Nullable
+	private static volatile Field convertersMapField;
+
+	/**
 	 * The Formatting conversion service.
 	 */
 	private GenericConversionService formattingConversionService;
@@ -107,22 +119,25 @@ public class WebConversionServiceProvider implements InitializingBean, Applicati
 	 */
 	public Class<?> getSpringConvertedType(Class<?> clazz) {
 		Class<?> result = clazz;
-		Field convertersField = FieldUtils.getDeclaredField(GenericConversionService.class, CONVERTERS, true);
-		if (convertersField != null) {
-			Object converters;
-			if (!AopUtils.isAopProxy(formattingConversionService)) {
-				try {
-					converters = convertersField.get(formattingConversionService);
-					Map<ConvertiblePair, Object> springConverters = (Map<ConvertiblePair, Object>) FieldUtils.readDeclaredField(converters, CONVERTERS, true);
-					Optional<ConvertiblePair> convertiblePairOptional = springConverters.keySet().stream().filter(convertiblePair -> convertiblePair.getTargetType().equals(clazz)).findAny();
-					if (convertiblePairOptional.isPresent()) {
-						ConvertiblePair convertiblePair = convertiblePairOptional.get();
-						result = convertiblePair.getSourceType();
-					}
+		if (CONVERSION_SERVICE_CONVERTERS_FIELD != null && !AopUtils.isAopProxy(formattingConversionService)) {
+			try {
+				Object converters = CONVERSION_SERVICE_CONVERTERS_FIELD.get(formattingConversionService);
+				Field mapField = convertersMapField;
+				if (mapField == null) {
+					mapField = FieldUtils.getDeclaredField(converters.getClass(), CONVERTERS, true);
+					if (mapField == null)
+						return result;
+					convertersMapField = mapField;
 				}
-				catch (IllegalAccessException e) {
-					LOGGER.warn(e.getMessage());
+				Map<ConvertiblePair, Object> springConverters = (Map<ConvertiblePair, Object>) mapField.get(converters);
+				Optional<ConvertiblePair> convertiblePairOptional = springConverters.keySet().stream().filter(convertiblePair -> convertiblePair.getTargetType().equals(clazz)).findAny();
+				if (convertiblePairOptional.isPresent()) {
+					ConvertiblePair convertiblePair = convertiblePairOptional.get();
+					result = convertiblePair.getSourceType();
 				}
+			}
+			catch (IllegalAccessException e) {
+				LOGGER.warn(e.getMessage());
 			}
 		}
 		return result;
