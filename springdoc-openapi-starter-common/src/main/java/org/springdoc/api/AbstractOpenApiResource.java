@@ -406,7 +406,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 				if (OpenApiVersion.OPENAPI_3_1 == springDocConfigProperties.getApiDocs().getVersion()) {
 					openAPI.openapi(OpenApiVersion.OPENAPI_3_1.getVersion());
 					openAPI.specVersion(SpecVersion.V31);
-					calculateWebhooks(openAPI, locale);
+					calculateWebhooks(openAPI, finalLocale);
 				}
 				if (springDocConfigProperties.isDefaultOverrideWithGenericResponse()) {
 					if (!CollectionUtils.isEmpty(mappingsMap))
@@ -422,7 +422,7 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 				cloudFunctionProviderOptional.ifPresent(cloudFunctionProvider -> {
 							List<RouterOperation> routerOperationList = cloudFunctionProvider.getRouterOperations(openAPI);
 							if (!CollectionUtils.isEmpty(routerOperationList))
-								this.calculatePath(routerOperationList, locale, openAPI);
+								this.calculatePath(routerOperationList, finalLocale, openAPI);
 						}
 				);
 				boolean serversDeclared = !CollectionUtils.isEmpty(openAPI.getServers());
