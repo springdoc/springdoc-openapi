@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "springdoc.api-docs.enabled",
+      "type": "java.lang.Boolean",
+      "description": "To enable or disable the endpoint /v3/api-docs.",
+      "defaultValue": true
+    }
+  ]
+}

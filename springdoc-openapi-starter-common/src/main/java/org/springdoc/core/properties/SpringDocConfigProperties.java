@@ -271,7 +271,7 @@ public class SpringDocConfigProperties {
 	/**
 	 * The Enable extra schemas resolution.
 	 */
-	private boolean enableExtraSchemas;
+	private boolean enableExtraSchemas = true;
 
 	/**
 	 * Set explicit-object-schema to true to always include type:
@@ -1370,7 +1370,7 @@ public class SpringDocConfigProperties {
 			/**
 			 * The Enabled.
 			 */
-			private boolean enabled;
+			private boolean enabled = true;
 
 			/**
 			 * Is enabled boolean.
@@ -1399,7 +1399,7 @@ public class SpringDocConfigProperties {
 			/**
 			 * The Enabled.
 			 */
-			private boolean enabled;
+			private boolean enabled = true;
 
 			/**
 			 * Emit discovered polymorphic oneOf schemas as reusable component refs.
@@ -1539,7 +1539,7 @@ public class SpringDocConfigProperties {
 			/**
 			 * The Enabled.
 			 */
-			private boolean enabled;
+			private boolean enabled = true;
 
 			/**
 			 * Is enabled boolean.
@@ -1571,7 +1571,7 @@ public class SpringDocConfigProperties {
 		/**
 		 * The Enabled.
 		 */
-		private boolean enabled;
+		private boolean enabled = true;
 
 		/**
 		 * Is enabled boolean.
