@@ -81,7 +81,7 @@ public class McpDashboardController {
 		Map<String, McpToolInfo> toolsByName = new LinkedHashMap<>();
 		for (McpDashboardToolSource source : toolSources) {
 			for (McpToolInfo tool : source.getToolInfos()) {
-				toolsByName.putIfAbsent(tool.getName(), tool);
+				toolsByName.putIfAbsent(tool.name(), tool);
 			}
 		}
 		return List.copyOf(toolsByName.values());
@@ -115,7 +115,7 @@ public class McpDashboardController {
 			McpToolExecutionResponse response = source.executeTool(request.getToolName(), request.getArguments(),
 					extraHeaders, request.isApproved());
 			if (response != null) {
-				if (response.isSuccess()) {
+				if (response.success()) {
 					return ResponseEntity.ok(response);
 				}
 				if (firstError == null) {

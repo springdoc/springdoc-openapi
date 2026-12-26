@@ -19,52 +19,21 @@ package org.springdoc.ai.dashboard;
 /**
  * DTO representing an MCP tool for the dashboard.
  *
+ * @param name the tool name (operationId)
+ * @param description the tool description
+ * @param inputSchema the JSON Schema for the tool input
+ * @param httpMethod the HTTP method
+ * @param path the API path
+ * @param group the tool group (e.g. OpenAPI tag name or "mcp-tools")
+ * @param safe whether this tool uses a safe (read-only) HTTP method (GET, HEAD, OPTIONS)
+ * @param requiresApproval whether this tool requires human approval before execution
  * @author bnasslahsen
  */
-public class McpToolInfo {
+public record McpToolInfo(String name, String description, String inputSchema, String httpMethod, String path,
+		String group, boolean safe, boolean requiresApproval) {
 
 	/**
-	 * The tool name (operationId).
-	 */
-	private String name;
-
-	/**
-	 * The tool description.
-	 */
-	private String description;
-
-	/**
-	 * The JSON Schema for the tool input.
-	 */
-	private String inputSchema;
-
-	/**
-	 * The HTTP method.
-	 */
-	private String httpMethod;
-
-	/**
-	 * The API path.
-	 */
-	private String path;
-
-	/**
-	 * The tool group (e.g. OpenAPI tag name or "mcp-tools").
-	 */
-	private String group;
-
-	/**
-	 * Whether this tool uses a safe (read-only) HTTP method (GET, HEAD, OPTIONS).
-	 */
-	private boolean safe;
-
-	/**
-	 * Whether this tool requires human approval before execution.
-	 */
-	private boolean requiresApproval;
-
-	/**
-	 * Constructs a new McpToolInfo.
+	 * Constructs a new McpToolInfo that is neither safe nor requires approval.
 	 * @param name the tool name
 	 * @param description the description
 	 * @param inputSchema the input schema
@@ -74,140 +43,7 @@ public class McpToolInfo {
 	 */
 	public McpToolInfo(String name, String description, String inputSchema, String httpMethod, String path,
 			String group) {
-		this.name = name;
-		this.description = description;
-		this.inputSchema = inputSchema;
-		this.httpMethod = httpMethod;
-		this.path = path;
-		this.group = group;
-	}
-
-	/**
-	 * Gets name.
-	 * @return the name
-	 */
-	public String getName() {
-		return name;
-	}
-
-	/**
-	 * Sets name.
-	 * @param name the name
-	 */
-	public void setName(String name) {
-		this.name = name;
-	}
-
-	/**
-	 * Gets description.
-	 * @return the description
-	 */
-	public String getDescription() {
-		return description;
-	}
-
-	/**
-	 * Sets description.
-	 * @param description the description
-	 */
-	public void setDescription(String description) {
-		this.description = description;
-	}
-
-	/**
-	 * Gets input schema.
-	 * @return the input schema
-	 */
-	public String getInputSchema() {
-		return inputSchema;
-	}
-
-	/**
-	 * Sets input schema.
-	 * @param inputSchema the input schema
-	 */
-	public void setInputSchema(String inputSchema) {
-		this.inputSchema = inputSchema;
-	}
-
-	/**
-	 * Gets http method.
-	 * @return the http method
-	 */
-	public String getHttpMethod() {
-		return httpMethod;
-	}
-
-	/**
-	 * Sets http method.
-	 * @param httpMethod the http method
-	 */
-	public void setHttpMethod(String httpMethod) {
-		this.httpMethod = httpMethod;
-	}
-
-	/**
-	 * Gets path.
-	 * @return the path
-	 */
-	public String getPath() {
-		return path;
-	}
-
-	/**
-	 * Sets path.
-	 * @param path the path
-	 */
-	public void setPath(String path) {
-		this.path = path;
-	}
-
-	/**
-	 * Gets group.
-	 * @return the group
-	 */
-	public String getGroup() {
-		return group;
-	}
-
-	/**
-	 * Sets group.
-	 * @param group the group
-	 */
-	public void setGroup(String group) {
-		this.group = group;
-	}
-
-	/**
-	 * Gets safe.
-	 * @return true if the HTTP method is safe (read-only)
-	 */
-	public boolean isSafe() {
-		return safe;
-	}
-
-	/**
-	 * Sets safe.
-	 * @param safe whether the tool uses a safe HTTP method
-	 */
-	public void setSafe(boolean safe) {
-		this.safe = safe;
-	}
-
-	/**
-	 * Gets requires approval.
-	 * @return true if the tool requires human approval before execution
-	 */
-	public boolean isRequiresApproval() {
-		return requiresApproval;
-	}
-
-	/**
-	 * Sets requires approval.
-	 * @param requiresApproval whether the tool requires human approval
-	 */
-	public void setRequiresApproval(boolean requiresApproval) {
-		this.requiresApproval = requiresApproval;
+		this(name, description, inputSchema, httpMethod, path, group, false, false);
 	}
 
 }

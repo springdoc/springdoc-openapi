@@ -47,7 +47,7 @@ class McpDashboardModernToolsTest {
 	void listsTheAnnotatedToolsOfAModernServer() {
 		List<String> names = toolSources.stream()
 			.flatMap(source -> source.getToolInfos().stream())
-			.map(McpToolInfo::getName)
+			.map(McpToolInfo::name)
 			.toList();
 
 		assertThat(names).contains("hello");
@@ -63,8 +63,8 @@ class McpDashboardModernToolsTest {
 
 		McpToolExecutionResponse response = source.executeTool("hello", "{\"name\":\"Ada\"}", Map.of());
 
-		assertThat(response.isSuccess()).isFalse();
-		assertThat(response.getError()).contains("not supported yet");
+		assertThat(response.success()).isFalse();
+		assertThat(response.error()).contains("not supported yet");
 		assertThat(source.executeTool("unknown", "{}", Map.of())).isNull();
 	}
 
