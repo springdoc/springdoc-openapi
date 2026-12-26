@@ -1322,35 +1322,9 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 		else
 			pathItemObject = new PathItem();
 
-		switch (requestMethod) {
-			case POST:
-				pathItemObject.post(operation);
-				break;
-			case GET:
-				pathItemObject.get(operation);
-				break;
-			case DELETE:
-				pathItemObject.delete(operation);
-				break;
-			case PUT:
-				pathItemObject.put(operation);
-				break;
-			case PATCH:
-				pathItemObject.patch(operation);
-				break;
-			case TRACE:
-				pathItemObject.trace(operation);
-				break;
-			case HEAD:
-				pathItemObject.head(operation);
-				break;
-			case OPTIONS:
-				pathItemObject.options(operation);
-				break;
-			default:
-				// Do nothing here
-				break;
-		}
+		HttpMethod httpMethod = toHttpMethod(requestMethod);
+		if (httpMethod != null)
+			pathItemObject.operation(httpMethod, operation);
 		return pathItemObject;
 	}
 
@@ -1362,37 +1336,28 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	 * @return the existing operation
 	 */
 	private Operation getExistingOperation(Map<HttpMethod, Operation> operationMap, RequestMethod requestMethod) {
-		Operation existingOperation = null;
-		if (!CollectionUtils.isEmpty(operationMap)) {
-			// Get existing operation definition
-			switch (requestMethod) {
-				case GET:
-					existingOperation = operationMap.get(HttpMethod.GET);
-					break;
-				case POST:
-					existingOperation = operationMap.get(HttpMethod.POST);
-					break;
-				case PUT:
-					existingOperation = operationMap.get(HttpMethod.PUT);
-					break;
-				case DELETE:
-					existingOperation = operationMap.get(HttpMethod.DELETE);
-					break;
-				case PATCH:
-					existingOperation = operationMap.get(HttpMethod.PATCH);
-					break;
-				case HEAD:
-					existingOperation = operationMap.get(HttpMethod.HEAD);
-					break;
-				case OPTIONS:
-					existingOperation = operationMap.get(HttpMethod.OPTIONS);
-					break;
-				default:
-					// Do nothing here
-					break;
-			}
-		}
-		return existingOperation;
+		HttpMethod httpMethod = toHttpMethod(requestMethod);
+		return (httpMethod == null || CollectionUtils.isEmpty(operationMap)) ? null : operationMap.get(httpMethod);
+	}
+
+	/**
+	 * Converts a Spring request method to its OpenAPI counterpart.
+	 *
+	 * @param requestMethod the request method
+	 * @return the OpenAPI http method, or null when OpenAPI has none (QUERY)
+	 */
+	private static HttpMethod toHttpMethod(RequestMethod requestMethod) {
+		return switch (requestMethod) {
+			case GET -> HttpMethod.GET;
+			case HEAD -> HttpMethod.HEAD;
+			case POST -> HttpMethod.POST;
+			case PUT -> HttpMethod.PUT;
+			case PATCH -> HttpMethod.PATCH;
+			case DELETE -> HttpMethod.DELETE;
+			case OPTIONS -> HttpMethod.OPTIONS;
+			case TRACE -> HttpMethod.TRACE;
+			default -> null;
+		};
 	}
 
 	/**
