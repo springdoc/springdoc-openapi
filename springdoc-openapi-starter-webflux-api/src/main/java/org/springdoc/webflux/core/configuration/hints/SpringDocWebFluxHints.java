@@ -16,6 +16,10 @@
 
 package org.springdoc.webflux.core.configuration.hints;
 
+import org.springdoc.webflux.core.fn.SpringdocRouteBuilder;
+import org.springdoc.webflux.core.visitor.RouterFunctionVisitor;
+
+import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.aot.hint.TypeReference;
@@ -32,6 +36,11 @@ public class SpringDocWebFluxHints  implements RuntimeHintsRegistrar {
 
 	@Override
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
+
+		hints.reflection().registerTypes(TypeReference.listOf(SpringdocRouteBuilder.class, RouterFunctionVisitor.class),
+				builder -> builder.withMembers(MemberCategory.ACCESS_DECLARED_FIELDS,
+						MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
+						MemberCategory.INVOKE_DECLARED_METHODS));
 
 		hints.reflection().registerType(
 				TypeReference.of(DefaultApiVersionStrategy.class),
