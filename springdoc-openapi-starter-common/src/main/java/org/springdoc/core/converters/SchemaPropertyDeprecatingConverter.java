@@ -82,7 +82,7 @@ public class SchemaPropertyDeprecatingConverter implements ModelConverter {
 	public Schema resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
 		if (chain.hasNext()) {
 			Schema<?> resolvedSchema = chain.next().resolve(type, context, chain);
-			if (type.isSchemaProperty() && containsDeprecatedAnnotation(type.getCtxAnnotations()))
+			if (resolvedSchema != null && type.isSchemaProperty() && containsDeprecatedAnnotation(type.getCtxAnnotations()))
 				resolvedSchema.setDeprecated(true);
 			return resolvedSchema;
 		}

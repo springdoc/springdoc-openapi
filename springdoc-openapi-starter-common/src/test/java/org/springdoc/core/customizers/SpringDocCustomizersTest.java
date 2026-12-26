@@ -71,6 +71,21 @@ class SpringDocCustomizersTest {
 		assertThat(springDocCustomizers.getGlobalOpenApiCustomizersStream().toList()).containsExactly(firstCustomizer, lastCustomizer);
 	}
 
+	@Test
+	void groupCustomizersHaveNoGlobalCustomizers() {
+		SpringDocCustomizers springDocCustomizers = new SpringDocCustomizers(
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty());
+
+		assertThat(springDocCustomizers.getGlobalOpenApiCustomizersStream()).isEmpty();
+		assertThat(springDocCustomizers.getGlobalOperationCustomizersStream()).isEmpty();
+		assertThat(springDocCustomizers.getGlobalOpenApiMethodFilters()).isEmpty();
+	}
+
 	@Order(1)
 	private static class FirstOpenApiCustomizer implements OpenApiCustomizer {
 
