@@ -63,29 +63,9 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	private final SpringDocConfigProperties springDocConfigProperties;
 
 	/**
-	 * The swagger-core mapper configuration generation the mappers were built for.
+	 * The mappers, with the swagger-core mapper configuration generation they were built for.
 	 */
-	private long generation = -1;
-
-	/**
-	 * The Json mapper.
-	 */
-	private ObjectMapper jsonMapper;
-
-	/**
-	 * The Yaml mapper.
-	 */
-	private ObjectMapper yamlMapper;
-
-	/**
-	 * The Json mapper used to write the OpenAPI description.
-	 */
-	private ObjectMapper jsonWriterMapper;
-
-	/**
-	 * The Yaml mapper used to write the OpenAPI description.
-	 */
-	private ObjectMapper yamlWriterMapper;
+	private volatile Mappers mappers;
 
 	/**
 	 * Instantiates a new Spring doc object mapper.
@@ -177,8 +157,7 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	 * @return the object mapper
 	 */
 	public ObjectMapper jsonMapper() {
-		refresh();
-		return jsonMapper;
+		return mappers().jsonMapper();
 	}
 
 	/**
@@ -187,8 +166,7 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	 * @return the object mapper
 	 */
 	public ObjectMapper yamlMapper() {
-		refresh();
-		return yamlMapper;
+		return mappers().yamlMapper();
 	}
 
 	/**
@@ -197,8 +175,7 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	 * @return the object mapper
 	 */
 	public ObjectMapper jsonWriterMapper() {
-		refresh();
-		return jsonWriterMapper;
+		return mappers().jsonWriterMapper();
 	}
 
 	/**
@@ -207,8 +184,7 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	 * @return the object mapper
 	 */
 	public ObjectMapper yamlWriterMapper() {
-		refresh();
-		return yamlWriterMapper;
+		return mappers().yamlWriterMapper();
 	}
 
 	/**
@@ -221,13 +197,35 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 	}
 
 	/**
-	 * Builds the mappers again when the swagger-core mapper configuration changed, for example after a module was
-	 * registered with {@link ObjectMapperFactory#addModule}.
+	 * Returns the mappers, built again when the swagger-core mapper configuration changed, for example after a module
+	 * was registered with {@link ObjectMapperFactory#addModule}. The lock is only taken when the mappers are built.
+	 *
+	 * @return the mappers
 	 */
-	private synchronized void refresh() {
-		long currentGeneration = ObjectMapperFactory.generation();
-		if (currentGeneration == generation)
-			return;
+	private Mappers mappers() {
+		Mappers current = mappers;
+		if (current != null && current.generation() == ObjectMapperFactory.generation())
+			return current;
+		synchronized (this) {
+			long currentGeneration = ObjectMapperFactory.generation();
+			current = mappers;
+			if (current == null || current.generation() != currentGeneration) {
+				current = buildMappers(currentGeneration);
+				mappers = current;
+			}
+			return current;
+		}
+	}
+
+	/**
+	 * Builds the mappers.
+	 *
+	 * @param currentGeneration the swagger-core mapper configuration generation
+	 * @return the mappers
+	 */
+	private Mappers buildMappers(long currentGeneration) {
+		ObjectMapper jsonMapper;
+		ObjectMapper yamlMapper;
 		if (springDocConfigProperties.getApiDocs().getVersion() == OpenApiVersion.OPENAPI_3_1) {
 			jsonMapper = Json31.mapper().rebuild().addMixIn(Schema.class, SchemaTypeMixin.class).build();
 			yamlMapper = Yaml31.mapper();
@@ -237,14 +235,22 @@ public class ObjectMapperProvider extends ObjectMapperFactory {
 			yamlMapper = Yaml.mapper();
 		}
 		ObjectMapper yamlWriter = ((YAMLMapper) yamlMapper).rebuild().disable(YAMLWriteFeature.USE_NATIVE_TYPE_ID).build();
-		if (springDocConfigProperties.isWriterWithOrderByKeys()) {
-			jsonWriterMapper = sortOutput(jsonMapper, springDocConfigProperties);
-			yamlWriterMapper = sortOutput(yamlWriter, springDocConfigProperties);
-		}
-		else {
-			jsonWriterMapper = jsonMapper;
-			yamlWriterMapper = yamlWriter;
-		}
-		generation = currentGeneration;
+		if (springDocConfigProperties.isWriterWithOrderByKeys())
+			return new Mappers(currentGeneration, jsonMapper, yamlMapper, sortOutput(jsonMapper, springDocConfigProperties),
+					sortOutput(yamlWriter, springDocConfigProperties));
+		return new Mappers(currentGeneration, jsonMapper, yamlMapper, jsonMapper, yamlWriter);
+	}
+
+	/**
+	 * The mappers built for a swagger-core mapper configuration generation.
+	 *
+	 * @param generation       the swagger-core mapper configuration generation
+	 * @param jsonMapper       the Json mapper
+	 * @param yamlMapper       the Yaml mapper
+	 * @param jsonWriterMapper the Json mapper used to write the OpenAPI description
+	 * @param yamlWriterMapper the Yaml mapper used to write the OpenAPI description
+	 */
+	private record Mappers(long generation, ObjectMapper jsonMapper, ObjectMapper yamlMapper,
+			ObjectMapper jsonWriterMapper, ObjectMapper yamlWriterMapper) {
 	}
 }
