@@ -215,6 +215,11 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 	private final Lock reentrantLock = new ReentrantLock();
 
 	/**
+	 * Whether the description does not depend on the locale, computed on first use.
+	 */
+	private volatile Boolean localeIndependent;
+
+	/**
 	 * The Path pattern.
 	 */
 	private static final Pattern PATH_PATTERN = Pattern.compile("\\{(.*?)}");
@@ -516,6 +521,9 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 
 	private Locale selectLocale(Locale inputLocale) {
 		List<String> allowedLocales = springDocConfigProperties.getAllowedLocales();
+		if (CollectionUtils.isEmpty(allowedLocales) && isLocaleIndependent())
+			// the description is the same for all the locales: build and cache it once
+			return Locale.getDefault();
 		if (!CollectionUtils.isEmpty(allowedLocales)) {
 			Locale bestMatchingAllowedLocale = Locale.lookup(
 					LanguageRange.parse(inputLocale.toLanguageTag()),
@@ -526,6 +534,23 @@ public abstract class AbstractOpenApiResource extends SpecFilter {
 		}
 
 		return inputLocale == null ? Locale.getDefault() : inputLocale;
+	}
+
+	/**
+	 * Whether the description does not depend on the locale: there is no message to resolve and no
+	 * {@link OpenApiLocaleCustomizer}.
+	 *
+	 * @return the boolean
+	 */
+	private boolean isLocaleIndependent() {
+		Boolean result = localeIndependent;
+		if (result == null) {
+			PropertyResolverUtils propertyResolverUtils = operationParser.getPropertyResolverUtils();
+			result = propertyResolverUtils != null && propertyResolverUtils.isMessageSourceEmpty()
+					&& openAPIService.getContext().getBeanProvider(OpenApiLocaleCustomizer.class).stream().findAny().isEmpty();
+			localeIndependent = result;
+		}
+		return result;
 	}
 
 	/**

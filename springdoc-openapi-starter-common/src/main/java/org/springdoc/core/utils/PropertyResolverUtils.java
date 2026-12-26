@@ -33,6 +33,9 @@ import org.springdoc.core.properties.SpringDocConfigProperties;
 
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.context.support.DelegatingMessageSource;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.context.NoSuchMessageException;
 import org.springframework.util.CollectionUtils;
 
 /**
@@ -78,6 +81,21 @@ public class PropertyResolverUtils {
 		this.factory = factory;
 		this.messageSource = messageSource;
 		this.springDocConfigProperties = springDocConfigProperties;
+	}
+
+	/**
+	 * Whether the message source holds no message, so that no text depends on the locale: it is the empty
+	 * {@link DelegatingMessageSource} of an application without messages, or a {@link ResourceBundleMessageSource}
+	 * without base name.
+	 *
+	 * @return the boolean
+	 */
+	public boolean isMessageSourceEmpty() {
+		if (messageSource instanceof DelegatingMessageSource delegatingMessageSource)
+			return delegatingMessageSource.getParentMessageSource() == null;
+		return messageSource instanceof ResourceBundleMessageSource resourceBundleMessageSource
+				&& resourceBundleMessageSource.getBasenameSet().isEmpty()
+				&& resourceBundleMessageSource.getParentMessageSource() == null;
 	}
 
 	/**
