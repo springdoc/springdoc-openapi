@@ -30,10 +30,11 @@ import org.springdoc.core.properties.SpringDocConfigProperties.ApiDocs.OpenApiVe
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * {@code @Size} keeps the stricter of its own minimum and the one already on the schema, such as
+ * {@code @Size} keeps the stricter of its own bounds and those already on the schema, such as
  * the {@code minLength} or {@code minItems} of 1 that {@code @NotBlank} and {@code @NotEmpty} give.
  *
  * @author AdzerKI
+ * @author junseokhub
  */
 class SchemaUtilsSizeTest {
 
@@ -53,6 +54,22 @@ class SchemaUtilsSizeTest {
 		assertEquals(expected, schema.getMinItems());
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "minOnly, 8, 8", "max, 8, 8", "max, 15, 10", "max, , 10" })
+	void stringMaxLength(String method, Integer existing, int expected) throws NoSuchMethodException {
+		Schema<?> schema = new StringSchema().maxLength(existing);
+		SchemaUtils.applyValidationsToSchema(schema, List.of(size(method)), OpenApiVersion.OPENAPI_3_1.getVersion());
+		assertEquals(expected, schema.getMaxLength());
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "minOnly, 3, 3", "max, 3, 3", "max, 15, 10", "max, , 10" })
+	void arrayMaxItems(String method, Integer existing, int expected) throws NoSuchMethodException {
+		Schema<?> schema = new ArraySchema().items(new StringSchema()).maxItems(existing);
+		SchemaUtils.applyValidationsToSchema(schema, List.of(size(method)), OpenApiVersion.OPENAPI_3_1.getVersion());
+		assertEquals(expected, schema.getMaxItems());
+	}
+
 	private static Annotation size(String method) throws NoSuchMethodException {
 		return SchemaUtilsSizeTest.class.getDeclaredMethod(method, String.class).getParameterAnnotations()[0][0];
 	}
@@ -61,6 +78,9 @@ class SchemaUtilsSizeTest {
 	}
 
 	private void min(@Size(min = 2, max = 10) String value) {
+	}
+
+	private void minOnly(@Size(min = 2) String value) {
 	}
 
 }

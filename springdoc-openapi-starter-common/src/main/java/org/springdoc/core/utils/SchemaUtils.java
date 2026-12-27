@@ -315,16 +315,17 @@ public class SchemaUtils {
 				}
 			}
 			if (annotationType == Size.class) {
+				Size size = (Size) anno;
 				String type = schema.getType();
 				if (type == null && schema.getTypes() != null && schema.getTypes().size() == 1)
 					type = schema.getTypes().iterator().next();
 				if (OPENAPI_ARRAY_TYPE.equals(type)) {
-					schema.setMinItems(stricterMinimum(schema.getMinItems(), ((Size) anno).min()));
-					schema.setMaxItems(((Size) anno).max());
+					schema.setMinItems(stricterMinimum(schema.getMinItems(), size.min()));
+					schema.setMaxItems(stricterMaximum(schema.getMaxItems(), size.max()));
 				}
 				else if (OPENAPI_STRING_TYPE.equals(type)) {
-					schema.setMinLength(stricterMinimum(schema.getMinLength(), ((Size) anno).min()));
-					schema.setMaxLength(((Size) anno).max());
+					schema.setMinLength(stricterMinimum(schema.getMinLength(), size.min()));
+					schema.setMaxLength(stricterMaximum(schema.getMaxLength(), size.max()));
 				}
 			}
 			if (annotationType == Pattern.class) {
@@ -345,6 +346,10 @@ public class SchemaUtils {
 
 	private static Integer stricterMinimum(Integer current, int minimum) {
 		return current == null ? minimum : Math.max(current, minimum);
+	}
+
+	private static Integer stricterMaximum(Integer current, int maximum) {
+		return current == null ? maximum : Math.min(current, maximum);
 	}
 
 	/**
