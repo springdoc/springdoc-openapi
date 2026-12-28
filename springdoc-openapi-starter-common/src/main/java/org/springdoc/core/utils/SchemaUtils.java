@@ -55,6 +55,7 @@ import static org.springdoc.core.utils.SpringDocKotlinUtils.kotlinNullability;
  * The type Validation utils.
  *
  * @author dyun
+ * @author Vu Tien Trinh
  */
 public class SchemaUtils {
 
@@ -241,9 +242,40 @@ public class SchemaUtils {
 		return jp != null && jp.required();
 	}
 
+	private static void applyMinimum(Schema<?> schema, BigDecimal value, boolean exclusive, boolean openApi31) {
+		if (openApi31 && exclusive) {
+			BigDecimal current = schema.getExclusiveMinimumValue();
+			schema.setExclusiveMinimumValue(current == null ? value : current.max(value));
+			return;
+		}
+		BigDecimal current = schema.getMinimum();
+		if (current == null || value.compareTo(current) > 0) {
+			schema.setMinimum(value);
+			schema.setExclusiveMinimum(exclusive ? Boolean.TRUE : null);
+		}
+		else if (exclusive && value.compareTo(current) == 0) {
+			schema.setExclusiveMinimum(true);
+		}
+	}
+
+	private static void applyMaximum(Schema<?> schema, BigDecimal value, boolean exclusive, boolean openApi31) {
+		if (openApi31 && exclusive) {
+			BigDecimal current = schema.getExclusiveMaximumValue();
+			schema.setExclusiveMaximumValue(current == null ? value : current.min(value));
+			return;
+		}
+		BigDecimal current = schema.getMaximum();
+		if (current == null || value.compareTo(current) < 0) {
+			schema.setMaximum(value);
+			schema.setExclusiveMaximum(exclusive ? Boolean.TRUE : null);
+		}
+		else if (exclusive && value.compareTo(current) == 0) {
+			schema.setExclusiveMaximum(true);
+		}
+	}
+
 	/**
-	 * Apply validations to schema. the annotation order effects the result of the
-	 * validation.
+	 * Apply validations to schema, keeping the stricter numeric bounds.
 	 *
 	 * @param schema         the schema
 	 * @param annotations    the annotations
@@ -254,65 +286,34 @@ public class SchemaUtils {
 		if (schema == null) {
 			return;
 		}
+		boolean openApi31 = OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion);
 		removeComposingConstraints(annotations).forEach(anno -> {
 			Class<? extends Annotation> annotationType = anno.annotationType();
 			if (annotationType == Positive.class) {
-				if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
-					schema.setExclusiveMinimumValue(BigDecimal.ZERO);
-				}
-				else {
-					schema.setMinimum(BigDecimal.ZERO);
-					schema.setExclusiveMinimum(true);
-				}
+				applyMinimum(schema, BigDecimal.ZERO, true, openApi31);
 			}
 			if (annotationType == PositiveOrZero.class) {
-				schema.setMinimum(BigDecimal.ZERO);
+				applyMinimum(schema, BigDecimal.ZERO, false, openApi31);
 			}
 			if (annotationType == NegativeOrZero.class) {
-				schema.setMaximum(BigDecimal.ZERO);
+				applyMaximum(schema, BigDecimal.ZERO, false, openApi31);
 			}
 			if (annotationType == Negative.class) {
-				if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
-					schema.setExclusiveMaximumValue(BigDecimal.ZERO);
-				}
-				else {
-					schema.setMaximum(BigDecimal.ZERO);
-					schema.setExclusiveMaximum(true);
-				}
+				applyMaximum(schema, BigDecimal.ZERO, true, openApi31);
 			}
 			if (annotationType == Min.class) {
-				schema.setMinimum(BigDecimal.valueOf(((Min) anno).value()));
+				applyMinimum(schema, BigDecimal.valueOf(((Min) anno).value()), false, openApi31);
 			}
 			if (annotationType == Max.class) {
-				schema.setMaximum(BigDecimal.valueOf(((Max) anno).value()));
+				applyMaximum(schema, BigDecimal.valueOf(((Max) anno).value()), false, openApi31);
 			}
 			if (annotationType == DecimalMin.class) {
 				DecimalMin min = (DecimalMin) anno;
-				BigDecimal minValue = new BigDecimal(min.value());
-				if (min.inclusive()) {
-					schema.setMinimum(minValue);
-				}
-				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
-					schema.setExclusiveMinimumValue(minValue);
-				}
-				else {
-					schema.setMinimum(minValue);
-					schema.setExclusiveMinimum(true);
-				}
+				applyMinimum(schema, new BigDecimal(min.value()), !min.inclusive(), openApi31);
 			}
 			if (annotationType == DecimalMax.class) {
 				DecimalMax max = (DecimalMax) anno;
-				BigDecimal maxValue = new BigDecimal(max.value());
-				if (max.inclusive()) {
-					schema.setMaximum(maxValue);
-				}
-				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
-					schema.setExclusiveMaximumValue(maxValue);
-				}
-				else {
-					schema.setMaximum(maxValue);
-					schema.setExclusiveMaximum(true);
-				}
+				applyMaximum(schema, new BigDecimal(max.value()), !max.inclusive(), openApi31);
 			}
 			if (annotationType == Size.class) {
 				Size size = (Size) anno;
@@ -332,8 +333,8 @@ public class SchemaUtils {
 				schema.setPattern(((Pattern) anno).regexp());
 			}
 			if (anno.annotationType().getName().equals(HIBERNATE_VALIDATOR_RANGE)) {
-				schema.setMinimum(BigDecimal.valueOf(((Range) anno).min()));
-				schema.setMaximum(BigDecimal.valueOf(((Range) anno).max()));
+				applyMinimum(schema, BigDecimal.valueOf(((Range) anno).min()), false, openApi31);
+				applyMaximum(schema, BigDecimal.valueOf(((Range) anno).max()), false, openApi31);
 			}
 		});
 		if (annotatedNotNull(annotations)) {
