@@ -20,13 +20,23 @@ package org.springdoc.core.utils;
 import java.lang.annotation.Annotation;
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import io.swagger.v3.oas.models.media.NumberSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Negative;
+import jakarta.validation.constraints.NegativeOrZero;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import org.hibernate.validator.constraints.Range;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springdoc.core.properties.SpringDocConfigProperties.ApiDocs.OpenApiVersion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,9 +44,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests that {@code @DecimalMin} and {@code @DecimalMax} keep their bound when it is exclusive.
+ * Tests numeric bounds and exclusivity when validation constraints are combined.
  *
  * @author ErickGCA
+ * @author Vu Tien Trinh
  */
 class SchemaUtilsDecimalBoundsTest {
 
@@ -47,6 +58,35 @@ class SchemaUtilsDecimalBoundsTest {
 	@DecimalMin("0.5")
 	@DecimalMax("9.5")
 	private BigDecimal inclusive;
+
+	@Positive
+	@Min(1)
+	private BigDecimal positive;
+
+	@Negative
+	@Max(-1)
+	private BigDecimal negative;
+
+	@Min(1)
+	@PositiveOrZero
+	private BigDecimal nonNegative;
+
+	@Positive
+	@DecimalMin("0.5")
+	private BigDecimal positiveDecimal;
+
+	@PositiveOrZero
+	@Positive
+	private BigDecimal equalBounds;
+
+	@NegativeOrZero
+	@Negative
+	private BigDecimal equalUpperBounds;
+
+	@Range(min = -10, max = -1)
+	@DecimalMin("-9.5")
+	@NegativeOrZero
+	private BigDecimal range;
 
 	@Test
 	void exclusiveBoundsKeepTheirValueInOpenApi30() throws NoSuchFieldException {
@@ -84,9 +124,77 @@ class SchemaUtilsDecimalBoundsTest {
 		}
 	}
 
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void stricterInclusiveMinimumWins(boolean reverse) throws NoSuchFieldException {
+		for (OpenApiVersion version : OpenApiVersion.values()) {
+			Schema<?> schema = applyValidations("positive", version, reverse);
+			assertEquals(BigDecimal.ONE, schema.getMinimum());
+			assertNull(schema.getExclusiveMinimum());
+			if (version == OpenApiVersion.OPENAPI_3_1) {
+				assertEquals(BigDecimal.ZERO, schema.getExclusiveMinimumValue());
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void stricterInclusiveMaximumWins(boolean reverse) throws NoSuchFieldException {
+		for (OpenApiVersion version : OpenApiVersion.values()) {
+			Schema<?> schema = applyValidations("negative", version, reverse);
+			assertEquals(BigDecimal.ONE.negate(), schema.getMaximum());
+			assertNull(schema.getExclusiveMaximum());
+			if (version == OpenApiVersion.OPENAPI_3_1) {
+				assertEquals(BigDecimal.ZERO, schema.getExclusiveMaximumValue());
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void inclusiveBoundsKeepTheStricterValue(boolean reverse) throws NoSuchFieldException {
+		for (OpenApiVersion version : OpenApiVersion.values()) {
+			Schema<?> schema = applyValidations("nonNegative", version, reverse);
+			assertEquals(BigDecimal.ONE, schema.getMinimum());
+			assertNull(schema.getExclusiveMinimum());
+
+			Schema<?> ranged = applyValidations("range", version, reverse);
+			assertEquals(new BigDecimal("-9.5"), ranged.getMinimum());
+			assertEquals(BigDecimal.ONE.negate(), ranged.getMaximum());
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void stricterDecimalMinimumWins(boolean reverse) throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("positiveDecimal", OpenApiVersion.OPENAPI_3_0, reverse);
+		assertEquals(new BigDecimal("0.5"), schema.getMinimum());
+		assertNull(schema.getExclusiveMinimum());
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void equalBoundsPreferExclusive(boolean reverse) throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("equalBounds", OpenApiVersion.OPENAPI_3_0, reverse);
+		assertEquals(BigDecimal.ZERO, schema.getMinimum());
+		assertEquals(Boolean.TRUE, schema.getExclusiveMinimum());
+
+		Schema<?> upper = applyValidations("equalUpperBounds", OpenApiVersion.OPENAPI_3_0, reverse);
+		assertEquals(BigDecimal.ZERO, upper.getMaximum());
+		assertEquals(Boolean.TRUE, upper.getExclusiveMaximum());
+	}
+
 	private Schema<?> applyValidations(String fieldName, OpenApiVersion version) throws NoSuchFieldException {
+		return applyValidations(fieldName, version, false);
+	}
+
+	private Schema<?> applyValidations(String fieldName, OpenApiVersion version, boolean reverse)
+			throws NoSuchFieldException {
 		List<Annotation> annotations = Arrays
 			.asList(SchemaUtilsDecimalBoundsTest.class.getDeclaredField(fieldName).getAnnotations());
+		if (reverse) {
+			Collections.reverse(annotations);
+		}
 		Schema<?> schema = new NumberSchema();
 		SchemaUtils.applyValidationsToSchema(schema, annotations, version.getVersion());
 		return schema;
