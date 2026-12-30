@@ -184,9 +184,11 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	 */
 	private static Stream<String> qualifiedNames(Class<?> rawClass, String name) {
 		List<String> qualifiers = new ArrayList<>();
-		for (Class<?> enclosing = rawClass.getEnclosingClass(); enclosing != null; enclosing = enclosing
-			.getEnclosingClass())
+		Class<?> enclosing = rawClass.getEnclosingClass();
+		while (enclosing != null) {
 			qualifiers.add(enclosing.getSimpleName());
+			enclosing = enclosing.getEnclosingClass();
+		}
 		List<String> packages = new ArrayList<>(List.of(ClassUtils.getPackageName(rawClass).split("\\.")));
 		Collections.reverse(packages);
 		qualifiers.addAll(packages);

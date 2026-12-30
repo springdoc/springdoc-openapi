@@ -327,7 +327,6 @@ public class SpringDocConfiguration {
 
 	/**
 	 * Unique schema name converter unique schema name converter.
-	 *
 	 * @param objectMapperProvider the object mapper provider
 	 * @return the unique schema name converter
 	 */

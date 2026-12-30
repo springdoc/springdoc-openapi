@@ -1350,7 +1350,6 @@ public class SpringDocConfigProperties {
 
 		/**
 		 * Gets unique schema name converter.
-		 *
 		 * @return the unique schema name converter
 		 */
 		public UniqueSchemaNameConverter getUniqueSchemaNameConverter() {
@@ -1359,7 +1358,6 @@ public class SpringDocConfigProperties {
 
 		/**
 		 * Sets unique schema name converter.
-		 *
 		 * @param uniqueSchemaNameConverter the unique schema name converter
 		 */
 		public void setUniqueSchemaNameConverter(UniqueSchemaNameConverter uniqueSchemaNameConverter) {
@@ -1374,13 +1372,14 @@ public class SpringDocConfigProperties {
 		public static class UniqueSchemaNameConverter {
 
 			/**
-			 * Give types with the same schema name, such as classes with the same simple name in different packages, a schema each by qualifying the name of all but the first.
+			 * Give types with the same schema name, such as classes with the same simple
+			 * name in different packages, a schema each by qualifying the name of all but
+			 * the first.
 			 */
 			private boolean enabled;
 
 			/**
 			 * Is enabled boolean.
-			 *
 			 * @return the boolean
 			 */
 			public boolean isEnabled() {
@@ -1389,12 +1388,12 @@ public class SpringDocConfigProperties {
 
 			/**
 			 * Sets enabled.
-			 *
 			 * @param enabled the enabled
 			 */
 			public void setEnabled(boolean enabled) {
 				this.enabled = enabled;
 			}
+
 		}
 
 		/**
