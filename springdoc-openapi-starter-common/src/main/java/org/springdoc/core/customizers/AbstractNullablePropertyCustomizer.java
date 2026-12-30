@@ -50,6 +50,7 @@ import org.springdoc.core.providers.ObjectMapperProvider;
  * @author Mattias-Sehlstedt
  * @author bnasslahsen
  * @author Donghyuk Kang
+ * @author ppuetsch
  */
 public abstract class AbstractNullablePropertyCustomizer implements ModelConverter {
 

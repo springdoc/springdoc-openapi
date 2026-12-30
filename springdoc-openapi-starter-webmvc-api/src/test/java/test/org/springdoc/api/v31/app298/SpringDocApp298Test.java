@@ -35,19 +35,22 @@ import org.springframework.test.context.TestPropertySource;
 public class SpringDocApp298Test extends AbstractSpringDocV31Test {
 
 	/**
-	 * The converter is registered in the JVM-wide {@link ModelConverters} singleton,
-	 * so it must be removed to avoid leaking into other tests.
+	 * The converter is registered in the JVM-wide {@link ModelConverters} singleton, so
+	 * it must be removed to avoid leaking into other tests.
 	 */
 	@AfterAll
 	static void removeUniqueSchemaNameConverter() {
 		ModelConverters instance = ModelConverters.getInstance(true);
-		instance.getConverters().stream()
-				.filter(UniqueSchemaNameConverter.class::isInstance)
-				.toList()
-				.forEach(instance::removeConverter);
+		instance.getConverters()
+			.stream()
+			.filter(UniqueSchemaNameConverter.class::isInstance)
+			.toList()
+			.forEach(instance::removeConverter);
 	}
 
 	@SpringBootApplication
 	static class SpringDocTestApp {
+
 	}
+
 }

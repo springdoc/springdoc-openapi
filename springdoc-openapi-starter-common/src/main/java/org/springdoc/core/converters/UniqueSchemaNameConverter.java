@@ -41,11 +41,12 @@ import tools.jackson.databind.JavaType;
 import org.springframework.util.ClassUtils;
 
 /**
- * Gives types that share a schema name, for example two enums with the same simple name in
- * different packages, a schema each instead of letting the last one replace the others.
+ * Gives types that share a schema name, for example two enums with the same simple name
+ * in different packages, a schema each instead of letting the last one replace the
+ * others.
  * <p>
- * The first type resolved within a description keeps its name. The name of any other type is
- * prefixed with its enclosing classes, then its packages, innermost first, until it is
+ * The first type resolved within a description keeps its name. The name of any other type
+ * is prefixed with its enclosing classes, then its packages, innermost first, until it is
  * unique: {@code com.example.tickets.Status} becomes {@code TicketsStatus}. Names given
  * where a type is used, with the {@code name} of
  * {@link io.swagger.v3.oas.annotations.media.Schema}, are left alone.
@@ -58,11 +59,11 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	 * The type owning each schema name, per context: a context lives as long as the
 	 * generation of one description, so that groups do not influence each other.
 	 */
-	private final Map<ModelConverterContext, Map<String, JavaType>> ownersByContext = Collections.synchronizedMap(new WeakHashMap<>());
+	private final Map<ModelConverterContext, Map<String, JavaType>> ownersByContext = Collections
+		.synchronizedMap(new WeakHashMap<>());
 
 	/**
 	 * Instantiates a new Unique schema name converter.
-	 *
 	 * @param objectMapperProvider the object mapper provider
 	 */
 	public UniqueSchemaNameConverter(ObjectMapperProvider objectMapperProvider) {
@@ -76,7 +77,8 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 		JavaType javaType = _mapper.constructType(type.getType());
 		if (hasSchemaName(javaType) && !isNamedByUsage(type)) {
 			String defaultName = defaultName(type, javaType);
-			String uniqueName = uniqueName(javaType, defaultName, ownersByContext.computeIfAbsent(context, key -> new HashMap<>()));
+			String uniqueName = uniqueName(javaType, defaultName,
+					ownersByContext.computeIfAbsent(context, key -> new HashMap<>()));
 			if (!uniqueName.equals(defaultName))
 				type.setName(uniqueName);
 		}
@@ -85,7 +87,6 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 
 	/**
 	 * Whether swagger-core derives a schema name from the type.
-	 *
 	 * @param javaType the java type
 	 * @return the boolean
 	 */
@@ -96,7 +97,6 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	/**
 	 * Whether the schema name comes from the place the type is used at, or from another
 	 * type replacing it there.
-	 *
 	 * @param type the type
 	 * @return the boolean
 	 */
@@ -114,49 +114,48 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 
 	/**
 	 * The name swagger-core gives to the schema.
-	 *
-	 * @param type     the type
+	 * @param type the type
 	 * @param javaType the java type
 	 * @return the name
 	 */
 	private String defaultName(AnnotatedType type, JavaType javaType) {
-		io.swagger.v3.oas.annotations.media.Schema declared = AnnotationsUtils.getSchemaDeclaredAnnotation(javaType.getRawClass());
+		io.swagger.v3.oas.annotations.media.Schema declared = AnnotationsUtils
+			.getSchemaDeclaredAnnotation(javaType.getRawClass());
 		boolean namedByAnnotation = !type.isSkipSchemaName() && declared != null && !declared.name().isEmpty();
 		return namedByAnnotation ? declared.name() : _typeName(javaType);
 	}
 
 	/**
 	 * Finds the first name that is free or already belongs to the type, and reserves it.
-	 *
-	 * @param javaType    the java type
+	 * @param javaType the java type
 	 * @param defaultName the default name
-	 * @param owners      the type owning each name
+	 * @param owners the type owning each name
 	 * @return the name
 	 */
 	private String uniqueName(JavaType javaType, String defaultName, Map<String, JavaType> owners) {
 		String name = nameWithUniqueArguments(javaType, defaultName, owners);
 		return Stream.of(Stream.of(name), qualifiedNames(javaType.getRawClass(), name), numberedNames(name))
-				.flatMap(names -> names)
-				.filter(candidate -> javaType.equals(owners.computeIfAbsent(candidate, key -> javaType)))
-				.findFirst()
-				.orElseThrow();
+			.flatMap(names -> names)
+			.filter(candidate -> javaType.equals(owners.computeIfAbsent(candidate, key -> javaType)))
+			.findFirst()
+			.orElseThrow();
 	}
 
 	/**
-	 * Replaces the names of the type arguments in the name of a generic type when they are
-	 * not the default ones: {@code Page<com.example.tickets.Status>} becomes
+	 * Replaces the names of the type arguments in the name of a generic type when they
+	 * are not the default ones: {@code Page<com.example.tickets.Status>} becomes
 	 * {@code PageTicketsStatus} along with {@code TicketsStatus}.
-	 *
-	 * @param javaType    the java type
+	 * @param javaType the java type
 	 * @param defaultName the default name
-	 * @param owners      the type owning each name
+	 * @param owners the type owning each name
 	 * @return the name
 	 */
 	private String nameWithUniqueArguments(JavaType javaType, String defaultName, Map<String, JavaType> owners) {
 		List<JavaType> arguments = javaType.getBindings().getTypeParameters();
 		List<String> defaultNames = arguments.stream().map(_typeNameResolver::nameForType).toList();
 		List<String> uniqueNames = IntStream.range(0, arguments.size())
-				.mapToObj(index -> uniqueArgumentName(arguments.get(index), defaultNames.get(index), owners)).toList();
+			.mapToObj(index -> uniqueArgumentName(arguments.get(index), defaultNames.get(index), owners))
+			.toList();
 		if (uniqueNames.equals(defaultNames))
 			return defaultName;
 		String rawName = _typeNameResolver.nameForType(_mapper.constructType(javaType.getRawClass()));
@@ -166,10 +165,9 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	/**
 	 * The unique name of a type argument. The arguments of a container are looked at, but
 	 * the container itself, for example a list, has no schema whose name could be taken.
-	 *
-	 * @param argument    the type argument
+	 * @param argument the type argument
 	 * @param defaultName the default name
-	 * @param owners      the type owning each name
+	 * @param owners the type owning each name
 	 * @return the name
 	 */
 	private String uniqueArgumentName(JavaType argument, String defaultName, Map<String, JavaType> owners) {
@@ -178,15 +176,16 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	}
 
 	/**
-	 * The name prefixed with more and more of the enclosing classes and packages of the class.
-	 *
+	 * The name prefixed with more and more of the enclosing classes and packages of the
+	 * class.
 	 * @param rawClass the raw class
-	 * @param name     the name
+	 * @param name the name
 	 * @return the names
 	 */
 	private static Stream<String> qualifiedNames(Class<?> rawClass, String name) {
 		List<String> qualifiers = new ArrayList<>();
-		for (Class<?> enclosing = rawClass.getEnclosingClass(); enclosing != null; enclosing = enclosing.getEnclosingClass())
+		for (Class<?> enclosing = rawClass.getEnclosingClass(); enclosing != null; enclosing = enclosing
+			.getEnclosingClass())
 			qualifiers.add(enclosing.getSimpleName());
 		List<String> packages = new ArrayList<>(List.of(ClassUtils.getPackageName(rawClass).split("\\.")));
 		Collections.reverse(packages);
@@ -202,8 +201,8 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	}
 
 	/**
-	 * The name followed by a number, for types that their qualified name does not tell apart.
-	 *
+	 * The name followed by a number, for types that their qualified name does not tell
+	 * apart.
 	 * @param name the name
 	 * @return the names
 	 */

@@ -89,24 +89,30 @@ class UniqueSchemaNameConverterTest {
 
 	@Test
 	void namesGenericTypesAfterTheirUniqueArguments() {
-		Type orderStatuses = new ParameterizedTypeReference<Box<Orders.Status>>() { }.getType();
-		Type ticketStatuses = new ParameterizedTypeReference<Box<Tickets.Status>>() { }.getType();
-		Type ticketStatusLists = new ParameterizedTypeReference<Box<List<Tickets.Status>>>() { }.getType();
+		Type orderStatuses = new ParameterizedTypeReference<Box<Orders.Status>>() {
+		}.getType();
+		Type ticketStatuses = new ParameterizedTypeReference<Box<Tickets.Status>>() {
+		}.getType();
+		Type ticketStatusLists = new ParameterizedTypeReference<Box<List<Tickets.Status>>>() {
+		}.getType();
 
-		assertThat(schemasOf(orderStatuses, ticketStatuses, ticketStatusLists))
-				.containsOnlyKeys("BoxStatus", "Status", "BoxTicketsStatus", "BoxListTicketsStatus", "TicketsStatus");
+		assertThat(schemasOf(orderStatuses, ticketStatuses, ticketStatusLists)).containsOnlyKeys("BoxStatus", "Status",
+				"BoxTicketsStatus", "BoxListTicketsStatus", "TicketsStatus");
 	}
 
 	@Test
 	void separatesTheTypesOfAGenericTypeWithADeclaredName() {
-		Type texts = new ParameterizedTypeReference<Named<String>>() { }.getType();
-		Type numbers = new ParameterizedTypeReference<Named<Integer>>() { }.getType();
+		Type texts = new ParameterizedTypeReference<Named<String>>() {
+		}.getType();
+		Type numbers = new ParameterizedTypeReference<Named<Integer>>() {
+		}.getType();
 
 		Map<String, Schema> schemas = schemasOf(texts, numbers);
 
 		assertThat(schemas).hasSize(2).containsKey("Custom");
-		assertThat(schemas.values()).extracting(schema -> ((Schema<?>) schema.getProperties().get("value")).getTypes().iterator().next())
-				.containsExactlyInAnyOrder("string", "integer");
+		assertThat(schemas.values())
+			.extracting(schema -> ((Schema<?>) schema.getProperties().get("value")).getTypes().iterator().next())
+			.containsExactlyInAnyOrder("string", "integer");
 	}
 
 	@Test
@@ -153,7 +159,9 @@ class UniqueSchemaNameConverterTest {
 
 		@io.swagger.v3.oas.annotations.media.Schema(enumAsRef = true)
 		enum Status {
+
 			NEW, PAID
+
 		}
 
 		record Address(String street) {
@@ -175,19 +183,23 @@ class UniqueSchemaNameConverterTest {
 		@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 		@JsonSubTypes(@JsonSubTypes.Type(Paid.class))
 		interface Event {
-			@Nullable
-			String getNote();
+
+			@Nullable String getNote();
+
 		}
 
 		record Paid(@Nullable String getNote) implements Event {
 		}
+
 	}
 
 	interface Tickets {
 
 		@io.swagger.v3.oas.annotations.media.Schema(enumAsRef = true)
 		enum Status {
+
 			OPEN, CLOSED
+
 		}
 
 		record Address(String email) {
@@ -209,12 +221,14 @@ class UniqueSchemaNameConverterTest {
 		@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 		@JsonSubTypes(@JsonSubTypes.Type(Closed.class))
 		interface Event {
-			@Nullable
-			String getNote();
+
+			@Nullable String getNote();
+
 		}
 
 		record Closed(@Nullable String getNote) implements Event {
 		}
+
 	}
 
 }
