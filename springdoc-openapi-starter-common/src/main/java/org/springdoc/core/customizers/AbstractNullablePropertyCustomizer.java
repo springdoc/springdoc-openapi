@@ -84,7 +84,7 @@ public abstract class AbstractNullablePropertyCustomizer implements ModelConvert
 				|| rawClass.getPackageName().startsWith("java."))
 			return resolvedSchema;
 
-		Schema<?> targetSchema = resolveTargetSchema(resolvedSchema, javaType, context);
+		Schema<?> targetSchema = resolveTargetSchema(resolvedSchema, type, javaType, context);
 		if (targetSchema == null || targetSchema.getProperties() == null)
 			return resolvedSchema;
 
@@ -176,16 +176,19 @@ public abstract class AbstractNullablePropertyCustomizer implements ModelConvert
 	 * https://github.com/springdoc/springdoc-openapi/issues/3304
 	 *
 	 * @param resolvedSchema the resolved schema
+	 * @param type           the annotated type, named when its schema name is not the default one
 	 * @param javaType       the java type
 	 * @param context        the context
 	 * @return the target schema
 	 */
-	private Schema<?> resolveTargetSchema(Schema<?> resolvedSchema, JavaType javaType, ModelConverterContext context) {
+	private Schema<?> resolveTargetSchema(Schema<?> resolvedSchema, AnnotatedType type, JavaType javaType, ModelConverterContext context) {
 		Map<String, Schema> definedModels = context.getDefinedModels();
 		if (resolvedSchema != null && resolvedSchema.get$ref() != null)
 			return definedModels.get(resolvedSchema.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length()));
 		if (resolvedSchema != null && resolvedSchema.getProperties() != null)
 			return resolvedSchema;
+		if (type.getName() != null)
+			return definedModels.get(type.getName());
 		Schema<?> schema = definedModels.get(javaType.getRawClass().getName());
 		return schema != null ? schema : definedModels.get(javaType.getRawClass().getSimpleName());
 	}

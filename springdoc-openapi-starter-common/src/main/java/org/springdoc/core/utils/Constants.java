@@ -102,6 +102,11 @@ public final class Constants {
 	public static final String SPRINGDOC_JAVA_NULLABLE_PROPERTY_CUSTOMIZER_ENABLED = "springdoc.model-converters.java-nullable-property-customizer.enabled";
 
 	/**
+	 * The constant SPRINGDOC_UNIQUE_SCHEMA_NAME_CONVERTER_ENABLED.
+	 */
+	public static final String SPRINGDOC_UNIQUE_SCHEMA_NAME_CONVERTER_ENABLED = "springdoc.model-converters.unique-schema-name-converter.enabled";
+
+	/**
 	 * The constant SPRINGDOC_KOTLIN_NULLABLE_PROPERTY_CUSTOMIZER_ENABLED.
 	 */
 	public static final String SPRINGDOC_KOTLIN_NULLABLE_PROPERTY_CUSTOMIZER_ENABLED = "springdoc.model-converters.kotlin-nullable-property-customizer.enabled";

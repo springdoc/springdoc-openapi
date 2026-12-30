@@ -1207,6 +1207,11 @@ public class SpringDocConfigProperties {
 		private JavaNullablePropertyCustomizer javaNullablePropertyCustomizer = new JavaNullablePropertyCustomizer();
 
 		/**
+		 * The Unique schema name converter.
+		 */
+		private UniqueSchemaNameConverter uniqueSchemaNameConverter = new UniqueSchemaNameConverter();
+
+		/**
 		 * The kotlinx.serialization required property customizer.
 		 */
 		private KotlinxSerializationRequiredPropertyCustomizer kotlinxSerializationRequiredPropertyCustomizer = new KotlinxSerializationRequiredPropertyCustomizer();
@@ -1341,6 +1346,55 @@ public class SpringDocConfigProperties {
 		 */
 		public void setJavaNullablePropertyCustomizer(JavaNullablePropertyCustomizer javaNullablePropertyCustomizer) {
 			this.javaNullablePropertyCustomizer = javaNullablePropertyCustomizer;
+		}
+
+		/**
+		 * Gets unique schema name converter.
+		 *
+		 * @return the unique schema name converter
+		 */
+		public UniqueSchemaNameConverter getUniqueSchemaNameConverter() {
+			return uniqueSchemaNameConverter;
+		}
+
+		/**
+		 * Sets unique schema name converter.
+		 *
+		 * @param uniqueSchemaNameConverter the unique schema name converter
+		 */
+		public void setUniqueSchemaNameConverter(UniqueSchemaNameConverter uniqueSchemaNameConverter) {
+			this.uniqueSchemaNameConverter = uniqueSchemaNameConverter;
+		}
+
+		/**
+		 * The Unique schema name converter.
+		 *
+		 * @author ppuetsch
+		 */
+		public static class UniqueSchemaNameConverter {
+
+			/**
+			 * Give types with the same schema name, such as classes with the same simple name in different packages, a schema each by qualifying the name of all but the first.
+			 */
+			private boolean enabled;
+
+			/**
+			 * Is enabled boolean.
+			 *
+			 * @return the boolean
+			 */
+			public boolean isEnabled() {
+				return enabled;
+			}
+
+			/**
+			 * Sets enabled.
+			 *
+			 * @param enabled the enabled
+			 */
+			public void setEnabled(boolean enabled) {
+				this.enabled = enabled;
+			}
 		}
 
 		/**
