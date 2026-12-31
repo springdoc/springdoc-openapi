@@ -428,6 +428,8 @@ public class MethodAttributes {
 			for (String header : headers) {
 				String[] parts = header.split("=", 2);
 				String name = parts[0];
+				if (parts.length == 1 && name.startsWith("!"))
+					continue;
 				if (parts.length == 2 && name.endsWith("!"))
 					this.headers.putIfAbsent(name.substring(0, name.length() - 1), StringUtils.EMPTY);
 				else
