@@ -63,7 +63,7 @@ For a Spring Boot 3 web application (Java 17+):
 <dependency>
   <groupId>org.springdoc</groupId>
   <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-  <version>2.10.0</version>
+  <version>2.10.3</version>
 </dependency>
 ```
 
