@@ -17,6 +17,7 @@
 package org.springdoc.ai.mcp;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.BooleanSchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -204,6 +206,47 @@ class OpenApiSchemaConverterTest {
 		assertThat(versionNode.get("enum")).hasSize(2);
 		assertThat(versionNode.get("enum").get(0).asText()).isEqualTo("1.0");
 		assertThat(versionNode.get("enum").get(1).asText()).isEqualTo("v2");
+	}
+
+	/**
+	 * Test that enum and default values keep their JSON type instead of becoming strings.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testEnumAndDefaultKeepTheirJsonType() throws Exception {
+		Operation operation = new Operation();
+		IntegerSchema sizeSchema = new IntegerSchema();
+		sizeSchema.setEnum(List.of(10, 20, 50));
+		sizeSchema.setDefault(20);
+		Parameter sizeParam = new Parameter().name("size").in("query").schema(sizeSchema);
+		StringSchema statusSchema = new StringSchema();
+		statusSchema.setNullable(true);
+		statusSchema.setEnum(Arrays.asList("OPEN", null));
+		Parameter statusParam = new Parameter().name("status").in("query").schema(statusSchema);
+		BooleanSchema activeSchema = new BooleanSchema();
+		activeSchema.setDefault(true);
+		Parameter activeParam = new Parameter().name("active").in("query").schema(activeSchema);
+		operation.setParameters(List.of(sizeParam, statusParam, activeParam));
+
+		String schemaJson = OpenApiSchemaConverter.buildInputSchema("/api/orders", operation, null);
+		JsonNode schema = objectMapper.readTree(schemaJson);
+
+		JsonNode sizeNode = schema.get("properties").get("size");
+		assertThat(sizeNode.get("type").asText()).isEqualTo("integer");
+		assertThat(sizeNode.get("enum")).hasSize(3);
+		assertThat(sizeNode.get("enum").get(0).isIntegralNumber()).isTrue();
+		assertThat(sizeNode.get("enum").get(0).asInt()).isEqualTo(10);
+		assertThat(sizeNode.get("default").isIntegralNumber()).isTrue();
+		assertThat(sizeNode.get("default").asInt()).isEqualTo(20);
+
+		JsonNode statusNode = schema.get("properties").get("status");
+		assertThat(statusNode.get("enum")).hasSize(2);
+		assertThat(statusNode.get("enum").get(0).asText()).isEqualTo("OPEN");
+		assertThat(statusNode.get("enum").get(1).isNull()).isTrue();
+
+		JsonNode activeNode = schema.get("properties").get("active");
+		assertThat(activeNode.get("default").isBoolean()).isTrue();
+		assertThat(activeNode.get("default").asBoolean()).isTrue();
 	}
 
 	/**
