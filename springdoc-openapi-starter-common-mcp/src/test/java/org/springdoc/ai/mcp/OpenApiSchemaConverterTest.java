@@ -872,6 +872,77 @@ class OpenApiSchemaConverterTest {
 	}
 
 	/**
+	 * Test that the properties and required names of every ancestor are kept when a schema
+	 * of an allOf is itself an allOf, as generated for several levels of inheritance.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testNestedAllOfKeepsPropertiesOfAllAncestors() throws Exception {
+		Components components = new Components();
+		components.addSchemas("Animal",
+				new Schema<>().addProperty("name", new StringSchema()).addRequiredItem("name"));
+		components.addSchemas("Dog", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Animal"))
+			.addAllOfItem(new Schema<>().addProperty("breed", new StringSchema())));
+		components.addSchemas("Puppy", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Dog"))
+			.addAllOfItem(new Schema<>().addProperty("ageInWeeks", new IntegerSchema()))
+			.addRequiredItem("ageInWeeks"));
+
+		JsonNode bodyNode = bodyNode(new Schema<>().$ref("#/components/schemas/Puppy"), components);
+
+		assertThat(bodyNode.get("properties").propertyNames()).containsExactly("name", "breed", "ageInWeeks");
+		assertThat(bodyNode.get("required").valueStream().map(JsonNode::asString)).containsExactly("name",
+				"ageInWeeks");
+	}
+
+	/**
+	 * Test that a required name declared next to an allOf is kept.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testRequiredNextToAllOfIsKept() throws Exception {
+		Components components = new Components();
+		components.addSchemas("Base", new Schema<>().addProperty("id", new StringSchema()));
+		Schema<?> schema = new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Base"))
+			.addAllOfItem(new Schema<>().addProperty("name", new StringSchema()))
+			.addRequiredItem("name");
+
+		JsonNode bodyNode = bodyNode(schema, components);
+
+		assertThat(bodyNode.get("required").valueStream().map(JsonNode::asString)).containsExactly("name");
+	}
+
+	/**
+	 * Test that schemas whose allOf refer to each other do not recurse endlessly.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testCircularAllOfIsMergedOnce() throws Exception {
+		Components components = new Components();
+		components.addSchemas("A", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/B"))
+			.addProperty("a", new StringSchema()));
+		components.addSchemas("B", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/A"))
+			.addProperty("b", new StringSchema()));
+
+		JsonNode bodyNode = bodyNode(new Schema<>().$ref("#/components/schemas/A"), components);
+
+		assertThat(bodyNode.get("properties").propertyNames()).containsExactlyInAnyOrder("a", "b");
+	}
+
+	/**
+	 * Converts an operation with the given request body schema.
+	 * @param bodySchema the request body schema
+	 * @param components the components
+	 * @return the converted body schema
+	 * @throws Exception if JSON parsing fails
+	 */
+	private JsonNode bodyNode(Schema<?> bodySchema, Components components) throws Exception {
+		Content content = new Content().addMediaType("application/json", new MediaType().schema(bodySchema));
+		Operation operation = new Operation().requestBody(new RequestBody().content(content));
+		String schemaJson = OpenApiSchemaConverter.buildInputSchema("/test", operation, components);
+		return objectMapper.readTree(schemaJson).get("properties").get("body");
+	}
+
+	/**
 	 * Test that minItems and maxItems constraints are applied to array schemas.
 	 * @throws Exception if JSON parsing fails
 	 */
