@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - #3506 – The `exception` attribute of `@ExceptionHandler`, an alias of `value` since Spring Framework 6.2, selects the operations the handler's response is added to, and its `produces` attribute gives the media type of that response
+- #2863, #3555 – With `springdoc.model-converters.unique-schema-name-converter.enabled=true`, types that swagger-core gives the same schema name, such as two enums with the same simple name in different packages, get a schema each: the first type resolved keeps its name, and the others are qualified with their enclosing classes, then their packages, as far as needed (`OrdersStatus`), with a warning. A name declared with `@Schema(name)` on a class is kept
 
 ### Changed
 
