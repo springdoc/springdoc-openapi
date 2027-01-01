@@ -53,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - #3499 – The API docs are generated when a parameter documented with `content` has a constraint such as `@Size`, `@Min` or `@Pattern`, instead of failing with a `NullPointerException`
 - #3500 – The `accept`, `contentType` and `queryParam` predicates of a nested router function apply to the routes of the nest only, instead of also to the routes declared after it
 - #3501 – An optional request part, such as a nullable Kotlin parameter or an `Optional` one, is not listed as required in the `multipart/form-data` schema
+- #3556 – A request mapping header that must be absent, such as `headers = "!X-Legacy"`, is no longer documented as a header parameter named `!X-Legacy`
+- #3551 – `@Size` keeps a stricter `maxLength` or `maxItems` already on the schema, instead of replacing it with its own maximum, which is `2147483647` when not set
+- #3552 – With OpenAPI 3.0, an inclusive bound such as `@Min` that replaces the bound of `@Positive` or `@Negative` clears its `exclusiveMinimum` or `exclusiveMaximum` flag: `@Positive @Min(1)` is documented as `>= 1` instead of `> 1`
 
 ## [2.10.3] - 2026-12-23
 
