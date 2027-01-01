@@ -261,6 +261,7 @@ public class SchemaUtils {
 		if (schema == null) {
 			return;
 		}
+		boolean openApi30 = OpenApiVersion.OPENAPI_3_0.getVersion().equals(openapiVersion);
 		removeComposingConstraints(annotations).forEach(anno -> {
 			Class<? extends Annotation> annotationType = anno.annotationType();
 			if (annotationType == Positive.class) {
@@ -273,10 +274,10 @@ public class SchemaUtils {
 				}
 			}
 			if (annotationType == PositiveOrZero.class) {
-				schema.setMinimum(BigDecimal.ZERO);
+				setInclusiveMinimum(schema, BigDecimal.ZERO, openApi30);
 			}
 			if (annotationType == NegativeOrZero.class) {
-				schema.setMaximum(BigDecimal.ZERO);
+				setInclusiveMaximum(schema, BigDecimal.ZERO, openApi30);
 			}
 			if (annotationType == Negative.class) {
 				if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
@@ -288,16 +289,16 @@ public class SchemaUtils {
 				}
 			}
 			if (annotationType == Min.class) {
-				schema.setMinimum(BigDecimal.valueOf(((Min) anno).value()));
+				setInclusiveMinimum(schema, BigDecimal.valueOf(((Min) anno).value()), openApi30);
 			}
 			if (annotationType == Max.class) {
-				schema.setMaximum(BigDecimal.valueOf(((Max) anno).value()));
+				setInclusiveMaximum(schema, BigDecimal.valueOf(((Max) anno).value()), openApi30);
 			}
 			if (annotationType == DecimalMin.class) {
 				DecimalMin min = (DecimalMin) anno;
 				BigDecimal minValue = new BigDecimal(min.value());
 				if (min.inclusive()) {
-					schema.setMinimum(minValue);
+					setInclusiveMinimum(schema, minValue, openApi30);
 				}
 				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
 					schema.setExclusiveMinimumValue(minValue);
@@ -311,7 +312,7 @@ public class SchemaUtils {
 				DecimalMax max = (DecimalMax) anno;
 				BigDecimal maxValue = new BigDecimal(max.value());
 				if (max.inclusive()) {
-					schema.setMaximum(maxValue);
+					setInclusiveMaximum(schema, maxValue, openApi30);
 				}
 				else if (OpenApiVersion.OPENAPI_3_1.getVersion().equals(openapiVersion)) {
 					schema.setExclusiveMaximumValue(maxValue);
@@ -339,8 +340,8 @@ public class SchemaUtils {
 				schema.setPattern(((Pattern) anno).regexp());
 			}
 			if (anno.annotationType().getName().equals(HIBERNATE_VALIDATOR_RANGE)) {
-				schema.setMinimum(BigDecimal.valueOf(((Range) anno).min()));
-				schema.setMaximum(BigDecimal.valueOf(((Range) anno).max()));
+				setInclusiveMinimum(schema, BigDecimal.valueOf(((Range) anno).min()), openApi30);
+				setInclusiveMaximum(schema, BigDecimal.valueOf(((Range) anno).max()), openApi30);
 			}
 		});
 		if (annotatedNotNull(annotations)) {
@@ -349,6 +350,22 @@ public class SchemaUtils {
 				schema.setNullable(false);
 			}
 		}
+	}
+
+	private static void setInclusiveMinimum(Schema<?> schema, BigDecimal value, boolean openApi30) {
+		if (openApi30 && Boolean.TRUE.equals(schema.getExclusiveMinimum()) && schema.getMinimum() != null
+				&& schema.getMinimum().compareTo(value) != 0) {
+			schema.setExclusiveMinimum(null);
+		}
+		schema.setMinimum(value);
+	}
+
+	private static void setInclusiveMaximum(Schema<?> schema, BigDecimal value, boolean openApi30) {
+		if (openApi30 && Boolean.TRUE.equals(schema.getExclusiveMaximum()) && schema.getMaximum() != null
+				&& schema.getMaximum().compareTo(value) != 0) {
+			schema.setExclusiveMaximum(null);
+		}
+		schema.setMaximum(value);
 	}
 
 	private static Integer stricterMinimum(Integer current, int minimum) {

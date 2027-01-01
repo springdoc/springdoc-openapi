@@ -26,6 +26,10 @@ import io.swagger.v3.oas.models.media.NumberSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Negative;
+import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.properties.SpringDocConfigProperties.ApiDocs.OpenApiVersion;
 
@@ -34,9 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests that {@code @DecimalMin} and {@code @DecimalMax} keep their bound when it is exclusive.
+ * Tests numeric bounds and their exclusive flags.
  *
  * @author ErickGCA
+ * @author Vu Tien Trinh
  */
 class SchemaUtilsDecimalBoundsTest {
 
@@ -47,6 +52,29 @@ class SchemaUtilsDecimalBoundsTest {
 	@DecimalMin("0.5")
 	@DecimalMax("9.5")
 	private BigDecimal inclusive;
+
+	@Positive
+	@Min(1)
+	private BigDecimal positiveWithMin;
+
+	@Negative
+	@Max(-1)
+	private BigDecimal negativeWithMax;
+
+	@Positive
+	@DecimalMin("0.5")
+	private BigDecimal positiveWithDecimalMin;
+
+	@Min(2)
+	@DecimalMin("1")
+	private BigDecimal orderedMinimum;
+
+	@Positive
+	@Min(0)
+	private BigDecimal sameMinimum;
+
+	@Min(2)
+	private BigDecimal minimum;
 
 	@Test
 	void exclusiveBoundsKeepTheirValueInOpenApi30() throws NoSuchFieldException {
@@ -82,6 +110,57 @@ class SchemaUtilsDecimalBoundsTest {
 			assertNull(schema.getExclusiveMaximum());
 			assertNull(schema.getExclusiveMaximumValue());
 		}
+	}
+
+	@Test
+	void minReplacesPositiveInOpenApi30() throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("positiveWithMin", OpenApiVersion.OPENAPI_3_0);
+
+		assertEquals(BigDecimal.ONE, schema.getMinimum());
+		assertNull(schema.getExclusiveMinimum());
+	}
+
+	@Test
+	void maxReplacesNegativeInOpenApi30() throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("negativeWithMax", OpenApiVersion.OPENAPI_3_0);
+
+		assertEquals(BigDecimal.ONE.negate(), schema.getMaximum());
+		assertNull(schema.getExclusiveMaximum());
+	}
+
+	@Test
+	void decimalMinReplacesPositiveInOpenApi30() throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("positiveWithDecimalMin", OpenApiVersion.OPENAPI_3_0);
+
+		assertEquals(new BigDecimal("0.5"), schema.getMinimum());
+		assertNull(schema.getExclusiveMinimum());
+	}
+
+	@Test
+	void lastMinimumWinsRegardlessOfStrength() throws NoSuchFieldException {
+		for (OpenApiVersion version : OpenApiVersion.values()) {
+			assertEquals(BigDecimal.ONE, applyValidations("orderedMinimum", version).getMinimum());
+		}
+	}
+
+	@Test
+	void sameMinimumKeepsExclusiveFlagInOpenApi30() throws NoSuchFieldException {
+		Schema<?> schema = applyValidations("sameMinimum", OpenApiVersion.OPENAPI_3_0);
+
+		assertEquals(BigDecimal.ZERO, schema.getMinimum());
+		assertTrue(schema.getExclusiveMinimum());
+	}
+
+	@Test
+	void minPreservesExplicitFalseInOpenApi30() throws NoSuchFieldException {
+		Schema<?> schema = new NumberSchema();
+		schema.setMinimum(BigDecimal.ONE);
+		schema.setExclusiveMinimum(false);
+		Min min = SchemaUtilsDecimalBoundsTest.class.getDeclaredField("minimum").getAnnotation(Min.class);
+		SchemaUtils.applyValidationsToSchema(schema, List.of(min), OpenApiVersion.OPENAPI_3_0.getVersion());
+
+		assertEquals(BigDecimal.valueOf(2), schema.getMinimum());
+		assertEquals(Boolean.FALSE, schema.getExclusiveMinimum());
 	}
 
 	private Schema<?> applyValidations(String fieldName, OpenApiVersion version) throws NoSuchFieldException {
