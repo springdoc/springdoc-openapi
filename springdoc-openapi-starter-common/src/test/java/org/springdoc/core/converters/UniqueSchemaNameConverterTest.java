@@ -20,6 +20,9 @@ import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonValue;
@@ -29,7 +32,10 @@ import io.swagger.v3.core.converter.ModelConverterContextImpl;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.media.Schema;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springdoc.core.customizers.JavaNullablePropertyCustomizer;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 import org.springdoc.core.providers.ObjectMapperProvider;
@@ -42,10 +48,30 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Tests the schema names of types that swagger-core gives the same name.
  *
  * @author ppuetsch
+ * @author bnasslahsen
  */
 class UniqueSchemaNameConverterTest {
 
 	private final ModelConverterContext context = newContext();
+
+	private final Logger logger = (Logger) LoggerFactory.getLogger(UniqueSchemaNameConverter.class);
+
+	private final ListAppender<ILoggingEvent> warnings = new ListAppender<>();
+
+	@BeforeEach
+	void captureWarnings() {
+		warnings.start();
+		logger.addAppender(warnings);
+	}
+
+	@AfterEach
+	void releaseWarnings() {
+		logger.detachAppender(warnings);
+	}
+
+	private List<String> warnings() {
+		return warnings.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+	}
 
 	private static ModelConverterContext newContext() {
 		ObjectMapperProvider objectMapperProvider = new ObjectMapperProvider(new SpringDocConfigProperties());
@@ -76,6 +102,17 @@ class UniqueSchemaNameConverterTest {
 		assertThat(schemas.get("TicketsStatus").getEnum()).containsExactly("OPEN", "CLOSED");
 		assertThat(schemas.get("Address").getProperties()).containsOnlyKeys("street");
 		assertThat(schemas.get("TicketsAddress").getProperties()).containsOnlyKeys("email");
+		assertThat(warnings()).hasSize(2)
+			.anySatisfy(warning -> assertThat(warning).startsWith("Schema name 'Status' is already used by ")
+				.contains("Orders$Status: ")
+				.endsWith("Tickets$Status is documented as 'TicketsStatus'"));
+	}
+
+	@Test
+	void warnsOnceForEachRenamedType() {
+		schemasOf(Orders.Order.class, Tickets.Ticket.class, Tickets.Ticket.class, Tickets.Status.class);
+
+		assertThat(warnings()).hasSize(2);
 	}
 
 	@Test
@@ -116,8 +153,13 @@ class UniqueSchemaNameConverterTest {
 	}
 
 	@Test
-	void separatesTypesWithTheSameDeclaredName() {
-		assertThat(schemasOf(Orders.Declared.class, Tickets.Declared.class)).containsOnlyKeys("Item", "TicketsItem");
+	void keepsTheNameDeclaredOnTheClass() {
+		assertThat(schemasOf(Orders.Declared.class, Tickets.Declared.class, Tickets.Declared.class))
+			.containsOnlyKeys("Item");
+		assertThat(warnings()).singleElement()
+			.satisfies(warning -> assertThat(warning).startsWith("Schema name 'Item' declared on ")
+				.contains("Tickets$Declared is already used by ")
+				.endsWith("Orders$Declared: give one of them another name"));
 	}
 
 	@Test

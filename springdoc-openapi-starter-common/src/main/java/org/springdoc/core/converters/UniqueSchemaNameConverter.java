@@ -19,9 +19,11 @@ package org.springdoc.core.converters;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -35,6 +37,8 @@ import io.swagger.v3.core.util.AnnotationsUtils;
 import io.swagger.v3.core.util.ReflectionUtils;
 import io.swagger.v3.oas.models.media.Schema;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springdoc.core.providers.ObjectMapperProvider;
 import tools.jackson.databind.JavaType;
 
@@ -47,19 +51,33 @@ import org.springframework.util.ClassUtils;
  * <p>
  * The first type resolved within a description keeps its name. The name of any other type
  * is prefixed with its enclosing classes, then its packages, innermost first, until it is
- * unique: {@code com.example.tickets.Status} becomes {@code TicketsStatus}. Names given
- * where a type is used, with the {@code name} of
- * {@link io.swagger.v3.oas.annotations.media.Schema}, are left alone.
+ * unique: {@code com.example.tickets.Status} becomes {@code TicketsStatus}, and a warning
+ * is logged. Names given where a type is used, with the {@code name} of
+ * {@link io.swagger.v3.oas.annotations.media.Schema}, are left alone, and so is a name
+ * declared on a class with it: when another class already uses that name, only a warning
+ * is logged.
  *
  * @author ppuetsch
  */
 public class UniqueSchemaNameConverter extends AbstractModelConverter {
 
 	/**
+	 * The constant LOGGER.
+	 */
+	private static final Logger LOGGER = LoggerFactory.getLogger(UniqueSchemaNameConverter.class);
+
+	/**
 	 * The type owning each schema name, per context: a context lives as long as the
 	 * generation of one description, so that groups do not influence each other.
 	 */
 	private final Map<ModelConverterContext, Map<String, JavaType>> ownersByContext = Collections
+		.synchronizedMap(new WeakHashMap<>());
+
+	/**
+	 * The types whose declared name is kept although another class uses it, per context,
+	 * so that the warning is logged once per description.
+	 */
+	private final Map<ModelConverterContext, Set<JavaType>> keptByContext = Collections
 		.synchronizedMap(new WeakHashMap<>());
 
 	/**
@@ -76,11 +94,20 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 			return null;
 		JavaType javaType = _mapper.constructType(type.getType());
 		if (hasSchemaName(javaType) && !isNamedByUsage(type)) {
-			String defaultName = defaultName(type, javaType);
-			String uniqueName = uniqueName(javaType, defaultName,
-					ownersByContext.computeIfAbsent(context, key -> new HashMap<>()));
-			if (!uniqueName.equals(defaultName))
-				type.setName(uniqueName);
+			Map<String, JavaType> owners = ownersByContext.computeIfAbsent(context, key -> new HashMap<>());
+			String declaredName = declaredName(type, javaType);
+			JavaType owner = declaredName == null ? null : owners.get(declaredName);
+			if (owner != null && !owner.getRawClass().equals(javaType.getRawClass())) {
+				if (keptByContext.computeIfAbsent(context, key -> new HashSet<>()).add(javaType))
+					LOGGER.warn("Schema name '{}' declared on {} is already used by {}: give one of them another name",
+							declaredName, javaType.toCanonical(), owner.toCanonical());
+			}
+			else {
+				String defaultName = declaredName != null ? declaredName : _typeName(javaType);
+				String uniqueName = uniqueName(javaType, defaultName, owners);
+				if (!uniqueName.equals(defaultName))
+					type.setName(uniqueName);
+			}
 		}
 		return chain.next().resolve(type, context, chain);
 	}
@@ -113,20 +140,23 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	}
 
 	/**
-	 * The name swagger-core gives to the schema.
+	 * The name declared on the class with the {@code name} of
+	 * {@link io.swagger.v3.oas.annotations.media.Schema}, which swagger-core gives to the
+	 * schema.
 	 * @param type the type
 	 * @param javaType the java type
-	 * @return the name
+	 * @return the name, or null if none is declared
 	 */
-	private String defaultName(AnnotatedType type, JavaType javaType) {
+	private static String declaredName(AnnotatedType type, JavaType javaType) {
 		io.swagger.v3.oas.annotations.media.Schema declared = AnnotationsUtils
 			.getSchemaDeclaredAnnotation(javaType.getRawClass());
 		boolean namedByAnnotation = !type.isSkipSchemaName() && declared != null && !declared.name().isEmpty();
-		return namedByAnnotation ? declared.name() : _typeName(javaType);
+		return namedByAnnotation ? declared.name() : null;
 	}
 
 	/**
 	 * Finds the first name that is free or already belongs to the type, and reserves it.
+	 * A warning is logged when the type is given another name than its own.
 	 * @param javaType the java type
 	 * @param defaultName the default name
 	 * @param owners the type owning each name
@@ -134,11 +164,19 @@ public class UniqueSchemaNameConverter extends AbstractModelConverter {
 	 */
 	private String uniqueName(JavaType javaType, String defaultName, Map<String, JavaType> owners) {
 		String name = nameWithUniqueArguments(javaType, defaultName, owners);
-		return Stream.of(Stream.of(name), qualifiedNames(javaType.getRawClass(), name), numberedNames(name))
+		Iterator<String> candidates = Stream
+			.of(Stream.of(name), qualifiedNames(javaType.getRawClass(), name), numberedNames(name))
 			.flatMap(names -> names)
-			.filter(candidate -> javaType.equals(owners.computeIfAbsent(candidate, key -> javaType)))
-			.findFirst()
-			.orElseThrow();
+			.iterator();
+		while (true) {
+			String candidate = candidates.next();
+			JavaType owner = owners.putIfAbsent(candidate, javaType);
+			if (owner == null && !candidate.equals(name))
+				LOGGER.warn("Schema name '{}' is already used by {}: {} is documented as '{}'", name,
+						owners.get(name).toCanonical(), javaType.toCanonical(), candidate);
+			if (owner == null || owner.equals(javaType))
+				return candidate;
+		}
 	}
 
 	/**
