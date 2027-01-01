@@ -60,6 +60,27 @@ class MappingHeaderValueTest extends AbstractCommonTest {
 				.andExpect(jsonPath("$.paths['/reports'].get.parameters[0].schema.enum").doesNotExist());
 	}
 
+	@Test
+	void omitsHeadersThatMustBeAbsent() throws Exception {
+		mockMvc.perform(get("/orders").header("X-Mode", "modern")).andExpect(status().isOk());
+		mockMvc.perform(get("/orders").header("X-Mode", "modern").header("X-Legacy", "true"))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(get(Constants.DEFAULT_API_DOCS_URL))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/orders'].get.parameters.length()").value(1))
+				.andExpect(jsonPath("$.paths['/orders'].get.parameters[0].name").value("X-Mode"))
+				.andExpect(jsonPath("$.paths['/orders'].get.parameters[0].schema.enum[0]").value("modern"));
+	}
+
+	@Test
+	void preservesLeadingExclamationMarkInHeaderNameWithValue() throws Exception {
+		mockMvc.perform(get("/flags").header("!X-Flag", "enabled")).andExpect(status().isOk());
+		mockMvc.perform(get(Constants.DEFAULT_API_DOCS_URL))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/flags'].get.parameters[0].name").value("!X-Flag"))
+				.andExpect(jsonPath("$.paths['/flags'].get.parameters[0].schema.enum[0]").value("enabled"));
+	}
+
 	@SpringBootApplication
 	@RestController
 	static class TestApp {
@@ -77,6 +98,16 @@ class MappingHeaderValueTest extends AbstractCommonTest {
 		@GetMapping(value = "/items", headers = "X-Filter=state!=closed")
 		String items() {
 			return "items";
+		}
+
+		@GetMapping(value = "/orders", headers = { "!X-Legacy", "X-Mode=modern" })
+		String orders() {
+			return "orders";
+		}
+
+		@GetMapping(value = "/flags", headers = "!X-Flag=enabled")
+		String flags() {
+			return "flags";
 		}
 	}
 }
