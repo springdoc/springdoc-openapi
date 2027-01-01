@@ -19,6 +19,7 @@ package org.springdoc.ai.mcp;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -372,31 +373,52 @@ public final class OpenApiSchemaConverter {
 	 * @param components the OpenAPI components for $ref resolution
 	 * @param visited identity set for cycle detection
 	 */
-	@SuppressWarnings({ "unchecked", "rawtypes" })
 	private static void applyAllOf(Schema<?> schema, ObjectNode node, Components components, Set<Schema<?>> visited) {
 		node.put("type", "object");
 		ObjectNode mergedProperties = node.putObject("properties");
 		ArrayNode mergedRequired = node.putArray("required");
 
-		for (Schema subSchema : schema.getAllOf()) {
-			Schema<?> resolved = resolveSchema(subSchema, components);
-			if (resolved.getProperties() != null) {
-				Map<String, Schema> props = resolved.getProperties();
-				for (Map.Entry<String, Schema> entry : props.entrySet()) {
-					ObjectNode propNode = mergedProperties.putObject(entry.getKey());
-					Schema<?> propSchema = resolveSchema(entry.getValue(), components);
-					applySchemaToNode(propSchema, propNode, components, visited);
-				}
-			}
-			if (resolved.getRequired() != null) {
-				for (String reqName : resolved.getRequired()) {
-					mergedRequired.add(reqName);
-				}
-			}
-		}
+		Set<String> requiredNames = new LinkedHashSet<>();
+		mergeAllOf(schema, mergedProperties, requiredNames, components, visited, newVisitedSet());
+		requiredNames.forEach(mergedRequired::add);
 
 		if (schema.getDescription() != null) {
 			node.put("description", schema.getDescription());
+		}
+	}
+
+	/**
+	 * Merges the properties and required names of a schema, after those of the schemas of
+	 * its allOf, which can have an allOf themselves (e.g. several levels of inheritance).
+	 * @param schema the schema to merge
+	 * @param mergedProperties the properties node to add to
+	 * @param requiredNames the required names to add to
+	 * @param components the OpenAPI components for $ref resolution
+	 * @param visited identity set for cycle detection
+	 * @param merged identity set of the schemas already merged
+	 */
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	private static void mergeAllOf(Schema<?> schema, ObjectNode mergedProperties, Set<String> requiredNames,
+			Components components, Set<Schema<?>> visited, Set<Schema<?>> merged) {
+		if (!merged.add(schema)) {
+			return;
+		}
+		if (schema.getAllOf() != null) {
+			for (Schema subSchema : schema.getAllOf()) {
+				mergeAllOf(resolveSchema(subSchema, components), mergedProperties, requiredNames, components, visited,
+						merged);
+			}
+		}
+		if (schema.getProperties() != null) {
+			Map<String, Schema> props = schema.getProperties();
+			for (Map.Entry<String, Schema> entry : props.entrySet()) {
+				ObjectNode propNode = mergedProperties.putObject(entry.getKey());
+				Schema<?> propSchema = resolveSchema(entry.getValue(), components);
+				applySchemaToNode(propSchema, propNode, components, visited);
+			}
+		}
+		if (schema.getRequired() != null) {
+			requiredNames.addAll(schema.getRequired());
 		}
 	}
 
