@@ -16,6 +16,8 @@
 
 package org.springdoc.ai.mcp;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -26,6 +28,7 @@ import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -318,12 +321,12 @@ public final class OpenApiSchemaConverter {
 		if (schema.getEnum() != null && !schema.getEnum().isEmpty()) {
 			ArrayNode enumArray = node.putArray("enum");
 			for (Object value : schema.getEnum()) {
-				enumArray.add(String.valueOf(value));
+				enumArray.add(toJsonValue(value));
 			}
 		}
 
 		if (schema.getDefault() != null) {
-			node.put("default", String.valueOf(schema.getDefault()));
+			node.set("default", toJsonValue(schema.getDefault()));
 		}
 
 		// Validation constraints
@@ -363,6 +366,38 @@ public final class OpenApiSchemaConverter {
 			Schema<?> items = resolveSchema(schema.getItems(), components);
 			applySchemaToNode(items, itemsNode, components, visited);
 		}
+	}
+
+	/**
+	 * Converts an enum or default value of a schema to a JSON value of the same type, so
+	 * that numbers, booleans and {@code null} are not written as strings.
+	 * @param value the value
+	 * @return the JSON value
+	 */
+	private static JsonNode toJsonValue(Object value) {
+		JsonNodeFactory factory = JsonNodeFactory.instance;
+		if (value == null) {
+			return factory.nullNode();
+		}
+		if (value instanceof Boolean booleanValue) {
+			return factory.booleanNode(booleanValue);
+		}
+		if (value instanceof Integer || value instanceof Long || value instanceof Short || value instanceof Byte) {
+			return factory.numberNode(((Number) value).longValue());
+		}
+		if (value instanceof BigInteger bigInteger) {
+			return factory.numberNode(bigInteger);
+		}
+		if (value instanceof BigDecimal bigDecimal) {
+			return factory.numberNode(bigDecimal);
+		}
+		if (value instanceof Double doubleValue) {
+			return factory.numberNode(doubleValue);
+		}
+		if (value instanceof Float floatValue) {
+			return factory.numberNode(floatValue);
+		}
+		return factory.stringNode(String.valueOf(value));
 	}
 
 	/**
