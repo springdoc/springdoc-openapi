@@ -52,6 +52,7 @@ import org.springdoc.core.converters.PolymorphicModelConverter;
 import org.springdoc.core.converters.PropertyCustomizingConverter;
 import org.springdoc.core.converters.ResponseSupportConverter;
 import org.springdoc.core.converters.SchemaPropertyDeprecatingConverter;
+import org.springdoc.core.converters.UniqueSchemaNameConverter;
 import org.springdoc.core.converters.WebFluxSupportConverter;
 import org.springdoc.core.customizers.ActuatorOperationCustomizer;
 import org.springdoc.core.customizers.DataRestRouterOperationCustomizer;
@@ -137,6 +138,7 @@ import static org.springdoc.core.utils.Constants.SPRINGDOC_JAVA_NULLABLE_PROPERT
 import static org.springdoc.core.utils.Constants.SPRINGDOC_POLYMORPHIC_CONVERTER_ENABLED;
 import static org.springdoc.core.utils.Constants.SPRINGDOC_SCHEMA_RESOLVE_PROPERTIES;
 import static org.springdoc.core.utils.Constants.SPRINGDOC_SHOW_ACTUATOR;
+import static org.springdoc.core.utils.Constants.SPRINGDOC_UNIQUE_SCHEMA_NAME_CONVERTER_ENABLED;
 import static org.springdoc.core.utils.SpringDocUtils.getConfig;
 
 /**
@@ -321,6 +323,19 @@ public class SpringDocConfiguration {
 	@Lazy(false)
 	JavaNullablePropertyCustomizer javaNullablePropertyCustomizer(ObjectMapperProvider objectMapperProvider) {
 		return new JavaNullablePropertyCustomizer(objectMapperProvider);
+	}
+
+	/**
+	 * Unique schema name converter unique schema name converter.
+	 * @param objectMapperProvider the object mapper provider
+	 * @return the unique schema name converter
+	 */
+	@Bean
+	@ConditionalOnMissingBean
+	@ConditionalOnProperty(name = SPRINGDOC_UNIQUE_SCHEMA_NAME_CONVERTER_ENABLED, havingValue = "true")
+	@Lazy(false)
+	UniqueSchemaNameConverter uniqueSchemaNameConverter(ObjectMapperProvider objectMapperProvider) {
+		return new UniqueSchemaNameConverter(objectMapperProvider);
 	}
 
 	/**
