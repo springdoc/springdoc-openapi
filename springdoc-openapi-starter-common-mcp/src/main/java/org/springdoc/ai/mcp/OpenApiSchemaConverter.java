@@ -287,11 +287,11 @@ public final class OpenApiSchemaConverter {
 
 		// Handle anyOf/oneOf: emit JSON Schema composition keyword
 		if (schema.getOneOf() != null && !schema.getOneOf().isEmpty()) {
-			applyComposedSchemas("oneOf", schema.getOneOf(), node, components, visited);
+			applyComposedSchemas("oneOf", schema, schema.getOneOf(), node, components, visited);
 			return;
 		}
 		if (schema.getAnyOf() != null && !schema.getAnyOf().isEmpty()) {
-			applyComposedSchemas("anyOf", schema.getAnyOf(), node, components, visited);
+			applyComposedSchemas("anyOf", schema, schema.getAnyOf(), node, components, visited);
 			return;
 		}
 
@@ -402,14 +402,38 @@ public final class OpenApiSchemaConverter {
 	}
 
 	/**
-	 * Handles allOf by merging all sub-schema properties into the target node.
+	 * Handles allOf by unwrapping single-member wrappers (such as OAS 3.0 nullable or
+	 * documented $ref schemas) or merging all sub-schema properties into the target node.
 	 * @param schema the parent schema containing allOf
 	 * @param node the JSON node to populate
 	 * @param components the OpenAPI components for $ref resolution
 	 * @param visited identity set for cycle detection
 	 */
 	private static void applyAllOf(Schema<?> schema, ObjectNode node, Components components, Set<Schema<?>> visited) {
-		node.put("type", "object");
+		if (isSingleMemberAllOfWrapper(schema)) {
+			Schema<?> wrapped = resolveSchema((Schema<?>) schema.getAllOf().get(0), components);
+			applySchemaToNode(wrapped, node, components, visited);
+			if (schema.getDescription() != null) {
+				node.put("description", schema.getDescription());
+			}
+			if (schema.getDefault() != null) {
+				node.set("default", toJsonValue(schema.getDefault()));
+			}
+			applyValidationConstraints(schema, node);
+			if (isNullable(schema)) {
+				makeNodeNullable(node);
+			}
+			return;
+		}
+
+		if (isNullable(schema)) {
+			ArrayNode typeArray = node.putArray("type");
+			typeArray.add("object");
+			typeArray.add("null");
+		}
+		else {
+			node.put("type", "object");
+		}
 		ObjectNode mergedProperties = node.putObject("properties");
 		ArrayNode mergedRequired = node.putArray("required");
 
@@ -420,6 +444,109 @@ public final class OpenApiSchemaConverter {
 		if (schema.getDescription() != null) {
 			node.put("description", schema.getDescription());
 		}
+	}
+
+	/**
+	 * Returns whether an allOf schema only wraps a single member without declaring its
+	 * own object properties, required names, or additionalProperties (for example an OAS
+	 * 3.0 nullable or described $ref wrapper).
+	 * @param schema the schema containing allOf
+	 * @return true when the schema is a single-member allOf wrapper
+	 */
+	private static boolean isSingleMemberAllOfWrapper(Schema<?> schema) {
+		return schema.getAllOf().size() == 1
+				&& (schema.getProperties() == null || schema.getProperties().isEmpty())
+				&& (schema.getRequired() == null || schema.getRequired().isEmpty())
+				&& schema.getAdditionalProperties() == null;
+	}
+
+	/**
+	 * Returns whether the schema allows {@code null} via OAS 3.0 {@code nullable: true}
+	 * or OAS 3.1 {@code types} containing {@code "null"}.
+	 * @param schema the OpenAPI schema
+	 * @return true if the schema allows null
+	 */
+	private static boolean isNullable(Schema<?> schema) {
+		return Boolean.TRUE.equals(schema.getNullable())
+				|| (schema.getTypes() != null && schema.getTypes().contains("null"));
+	}
+
+	/**
+	 * Updates an already-converted JSON Schema node so that it also permits {@code null}.
+	 * Handles scalar/object/array {@code type} values, {@code enum} lists, and
+	 * {@code oneOf}/{@code anyOf} composed nodes without introducing duplicates.
+	 * @param node the JSON Schema node to update
+	 */
+	private static void makeNodeNullable(ObjectNode node) {
+		JsonNode typeNode = node.get("type");
+		if (typeNode != null) {
+			if (typeNode.isString()) {
+				String existingType = typeNode.asString();
+				if (!"null".equals(existingType)) {
+					ArrayNode typeArray = node.putArray("type");
+					typeArray.add(existingType);
+					typeArray.add("null");
+				}
+			}
+			else if (typeNode instanceof ArrayNode typeArray) {
+				boolean hasNull = false;
+				for (JsonNode entry : typeArray) {
+					if ("null".equals(entry.asString())) {
+						hasNull = true;
+						break;
+					}
+				}
+				if (!hasNull) {
+					typeArray.add("null");
+				}
+			}
+			JsonNode enumNode = node.get("enum");
+			if (enumNode instanceof ArrayNode enumArray) {
+				boolean hasNull = false;
+				for (JsonNode entry : enumArray) {
+					if (entry.isNull()) {
+						hasNull = true;
+						break;
+					}
+				}
+				if (!hasNull) {
+					enumArray.addNull();
+				}
+			}
+			return;
+		}
+
+		for (String keyword : List.of("oneOf", "anyOf")) {
+			if (node.get(keyword) instanceof ArrayNode composedArray) {
+				addNullBranchIfMissing(composedArray);
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Appends a {@code {"type": "null"}} branch to a {@code oneOf}/{@code anyOf} array
+	 * unless a branch allowing {@code null} is already present.
+	 * @param composedArray the oneOf or anyOf array node
+	 */
+	private static void addNullBranchIfMissing(ArrayNode composedArray) {
+		for (JsonNode branch : composedArray) {
+			JsonNode typeNode = branch.get("type");
+			if (typeNode == null) {
+				continue;
+			}
+			if (typeNode.isString() && "null".equals(typeNode.asString())) {
+				return;
+			}
+			if (typeNode instanceof ArrayNode typeArray) {
+				for (JsonNode entry : typeArray) {
+					if ("null".equals(entry.asString())) {
+						return;
+					}
+				}
+			}
+		}
+		composedArray.addObject().put("type", "null");
 	}
 
 	/**
@@ -459,21 +586,28 @@ public final class OpenApiSchemaConverter {
 
 	/**
 	 * Handles oneOf or anyOf composed schemas by emitting the corresponding JSON Schema
-	 * composition keyword.
+	 * composition keyword, preserving description and nullability.
 	 * @param keyword the composition keyword ("oneOf" or "anyOf")
+	 * @param schema the parent schema containing oneOf or anyOf
 	 * @param subSchemas the list of sub-schemas
 	 * @param node the JSON node to populate
 	 * @param components the OpenAPI components for $ref resolution
 	 * @param visited identity set for cycle detection
 	 */
 	@SuppressWarnings("rawtypes")
-	private static void applyComposedSchemas(String keyword, List<Schema> subSchemas, ObjectNode node,
+	private static void applyComposedSchemas(String keyword, Schema<?> schema, List<Schema> subSchemas, ObjectNode node,
 			Components components, Set<Schema<?>> visited) {
 		ArrayNode composedArray = node.putArray(keyword);
 		for (Schema subSchema : subSchemas) {
 			ObjectNode subNode = composedArray.addObject();
 			Schema<?> resolved = resolveSchema(subSchema, components);
 			applySchemaToNode(resolved, subNode, components, visited);
+		}
+		if (isNullable(schema)) {
+			addNullBranchIfMissing(composedArray);
+		}
+		if (schema.getDescription() != null) {
+			node.put("description", schema.getDescription());
 		}
 	}
 
