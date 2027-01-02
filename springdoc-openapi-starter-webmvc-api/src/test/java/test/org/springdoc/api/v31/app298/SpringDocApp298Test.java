@@ -16,14 +16,24 @@
 
 package test.org.springdoc.api.v31.app298;
 
+import java.util.List;
+
+import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.jackson.ModelResolver;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.springdoc.core.converters.AdditionalModelsConverter;
+import org.springdoc.core.converters.FileSupportConverter;
+import org.springdoc.core.converters.ResponseSupportConverter;
 import org.springdoc.core.converters.UniqueSchemaNameConverter;
 import org.springdoc.core.utils.Constants;
 import test.org.springdoc.api.v31.AbstractSpringDocV31Test;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.test.context.TestPropertySource;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * With the {@link UniqueSchemaNameConverter} enabled (opt-in), enums and classes with the
@@ -46,6 +56,20 @@ public class SpringDocApp298Test extends AbstractSpringDocV31Test {
 			.filter(UniqueSchemaNameConverter.class::isInstance)
 			.toList()
 			.forEach(instance::removeConverter);
+	}
+
+	@Test
+	void uniqueSchemaNameConverterRunsAfterWrapperAndReplacementConverters() {
+		List<Class<? extends ModelConverter>> converterTypes = ModelConverters.getInstance(true)
+			.getConverters()
+			.stream()
+			.map(ModelConverter::getClass)
+			.toList();
+		int uniqueIndex = converterTypes.indexOf(UniqueSchemaNameConverter.class);
+		assertThat(uniqueIndex).isGreaterThan(converterTypes.indexOf(AdditionalModelsConverter.class))
+			.isGreaterThan(converterTypes.indexOf(FileSupportConverter.class))
+			.isGreaterThan(converterTypes.indexOf(ResponseSupportConverter.class))
+			.isLessThan(converterTypes.indexOf(ModelResolver.class));
 	}
 
 	@SpringBootApplication

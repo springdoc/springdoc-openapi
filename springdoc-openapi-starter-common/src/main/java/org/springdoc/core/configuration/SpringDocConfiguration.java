@@ -117,6 +117,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.querydsl.binding.QuerydslBindingsFactory;
 import org.springframework.data.rest.core.config.RepositoryRestConfiguration;
 import org.springframework.http.HttpStatus;
@@ -327,6 +329,10 @@ public class SpringDocConfiguration {
 
 	/**
 	 * Unique schema name converter unique schema name converter.
+	 * Registered with highest precedence so {@link ModelConverterRegistrar} adds it first
+	 * to {@link io.swagger.v3.core.converter.ModelConverters}, which prepends converters
+	 * and therefore runs it after wrapper/replacement converters and right before
+	 * {@link io.swagger.v3.core.jackson.ModelResolver}.
 	 * @param objectMapperProvider the object mapper provider
 	 * @return the unique schema name converter
 	 */
@@ -334,6 +340,7 @@ public class SpringDocConfiguration {
 	@ConditionalOnMissingBean
 	@ConditionalOnProperty(name = SPRINGDOC_UNIQUE_SCHEMA_NAME_CONVERTER_ENABLED, havingValue = "true")
 	@Lazy(false)
+	@Order(Ordered.HIGHEST_PRECEDENCE)
 	UniqueSchemaNameConverter uniqueSchemaNameConverter(ObjectMapperProvider objectMapperProvider) {
 		return new UniqueSchemaNameConverter(objectMapperProvider);
 	}
