@@ -929,6 +929,174 @@ class OpenApiSchemaConverterTest {
 	}
 
 	/**
+	 * Test that a single-member allOf wrapping a non-object $ref (such as an OAS 3.0
+	 * nullable or documented enum $ref) preserves the referenced type, enum values,
+	 * description and nullability instead of collapsing to an empty object.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testSingleMemberAllOfRefPreservesEnumNullabilityAndDescription() throws Exception {
+		Components components = new Components();
+		StringSchema statusSchema = new StringSchema();
+		statusSchema.setEnum(List.of("NEW", "PAID"));
+		components.addSchemas("Status", statusSchema);
+
+		Schema<?> nullableStatus = new Schema<>().nullable(true)
+			.description("Order status")
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Status"));
+		Schema<?> documentedStatus = new Schema<>().description("Default status")
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Status"));
+
+		Schema<?> body = new Schema<>().type("object")
+			.addProperty("status", nullableStatus)
+			.addProperty("defaultStatus", documentedStatus);
+
+		JsonNode properties = bodyNode(body, components).get("properties");
+
+		JsonNode statusNode = properties.get("status");
+		assertThat(statusNode.get("type").isArray()).isTrue();
+		assertThat(statusNode.get("type")).extracting(JsonNode::asString).containsExactly("string", "null");
+		assertThat(statusNode.get("enum")).hasSize(3);
+		assertThat(statusNode.get("enum").get(0).asString()).isEqualTo("NEW");
+		assertThat(statusNode.get("enum").get(1).asString()).isEqualTo("PAID");
+		assertThat(statusNode.get("enum").get(2).isNull()).isTrue();
+		assertThat(statusNode.get("description").asString()).isEqualTo("Order status");
+		assertThat(statusNode.has("properties")).isFalse();
+
+		JsonNode defaultStatusNode = properties.get("defaultStatus");
+		assertThat(defaultStatusNode.get("type").asString()).isEqualTo("string");
+		assertThat(defaultStatusNode.get("enum")).extracting(JsonNode::asString).containsExactly("NEW", "PAID");
+		assertThat(defaultStatusNode.get("description").asString()).isEqualTo("Default status");
+	}
+
+	/**
+	 * Test that a single-member allOf wrapping an object or map $ref preserves
+	 * nullability, description, required fields and additionalProperties.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testSingleMemberAllOfRefPreservesObjectNullabilityAndAdditionalProperties() throws Exception {
+		Components components = new Components();
+		components.addSchemas("Address", new Schema<>().type("object")
+			.addProperty("city", new StringSchema())
+			.addRequiredItem("city"));
+		Schema<Object> metadataSchema = new Schema<>().type("object");
+		metadataSchema.setAdditionalProperties(new IntegerSchema());
+		components.addSchemas("Metadata", metadataSchema);
+
+		Schema<?> nullableAddress = new Schema<>().nullable(true)
+			.description("Shipping address")
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Address"));
+		Schema<?> nullableMetadata = new Schema<>().nullable(true)
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Metadata"));
+
+		Schema<?> body = new Schema<>().type("object")
+			.addProperty("address", nullableAddress)
+			.addProperty("metadata", nullableMetadata);
+
+		JsonNode properties = bodyNode(body, components).get("properties");
+
+		JsonNode addressNode = properties.get("address");
+		assertThat(addressNode.get("type")).extracting(JsonNode::asString).containsExactly("object", "null");
+		assertThat(addressNode.get("properties").has("city")).isTrue();
+		assertThat(addressNode.get("required")).extracting(JsonNode::asString).containsExactly("city");
+		assertThat(addressNode.get("description").asString()).isEqualTo("Shipping address");
+
+		JsonNode metadataNode = properties.get("metadata");
+		assertThat(metadataNode.get("type")).extracting(JsonNode::asString).containsExactly("object", "null");
+		assertThat(metadataNode.get("additionalProperties").get("type").asString()).isEqualTo("integer");
+	}
+
+	/**
+	 * Test that a single-member allOf wrapper referencing a circular schema breaks the
+	 * cycle while retaining nullability and description.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testSingleMemberAllOfRefHandlesCircularReference() throws Exception {
+		Components components = new Components();
+		Schema<?> parentRef = new Schema<>().nullable(true)
+			.description("Parent node")
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Node"));
+		components.addSchemas("Node",
+				new Schema<>().type("object").addProperty("name", new StringSchema()).addProperty("parent", parentRef));
+
+		JsonNode bodyNode = bodyNode(new Schema<>().$ref("#/components/schemas/Node"), components);
+
+		JsonNode parentNode = bodyNode.get("properties").get("parent");
+		assertThat(parentNode.get("type")).extracting(JsonNode::asString).containsExactly("object", "null");
+		assertThat(parentNode.get("description").asString()).isEqualTo("Parent node");
+		assertThat(parentNode.has("properties")).isFalse();
+	}
+
+	/**
+	 * Test that a multi-member allOf with nullable true emits a nullable object type.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testMultiMemberAllOfPreservesNullability() throws Exception {
+		Components components = new Components();
+		components.addSchemas("Base", new Schema<>().type("object").addProperty("id", new IntegerSchema()));
+
+		Schema<?> nullableChild = new Schema<>().nullable(true)
+			.description("Optional child")
+			.addAllOfItem(new Schema<>().$ref("#/components/schemas/Base"))
+			.addAllOfItem(new Schema<>().type("object").addProperty("name", new StringSchema()));
+
+		JsonNode bodyNode = bodyNode(nullableChild, components);
+
+		assertThat(bodyNode.get("type")).extracting(JsonNode::asString).containsExactly("object", "null");
+		assertThat(bodyNode.get("properties").propertyNames()).containsExactly("id", "name");
+		assertThat(bodyNode.get("description").asString()).isEqualTo("Optional child");
+	}
+
+	/**
+	 * Test that oneOf and anyOf schemas preserve description and OAS 3.0 nullability
+	 * without duplicating an existing OAS 3.1 null branch.
+	 * @throws Exception if JSON parsing fails
+	 */
+	@Test
+	void testOneOfAndAnyOfPreserveNullabilityAndDescription() throws Exception {
+		Components components = new Components();
+		components.addSchemas("First", new Schema<>().type("object").addProperty("a", new StringSchema()));
+		components.addSchemas("Second", new Schema<>().type("object").addProperty("b", new IntegerSchema()));
+
+		Schema<?> oas30NullableOneOf = new Schema<>().nullable(true)
+			.description("Polymorphic choice")
+			.oneOf(List.of(new Schema<>().$ref("#/components/schemas/First"),
+					new Schema<>().$ref("#/components/schemas/Second")));
+		Schema<?> oas31NullableOneOf = new Schema<>().nullable(true)
+			.description("OAS 3.1 nullable object")
+			.oneOf(List.of(new Schema<>().$ref("#/components/schemas/First"), new Schema<>().type("null")));
+		Schema<?> oas30NullableAnyOf = new Schema<>().nullable(true)
+			.description("Any choice")
+			.anyOf(List.of(new Schema<>().$ref("#/components/schemas/First"),
+					new Schema<>().$ref("#/components/schemas/Second")));
+
+		Schema<?> body = new Schema<>().type("object")
+			.addProperty("choice", oas30NullableOneOf)
+			.addProperty("oas31Choice", oas31NullableOneOf)
+			.addProperty("anyChoice", oas30NullableAnyOf);
+
+		JsonNode properties = bodyNode(body, components).get("properties");
+
+		JsonNode choiceNode = properties.get("choice");
+		assertThat(choiceNode.get("description").asString()).isEqualTo("Polymorphic choice");
+		assertThat(choiceNode.get("oneOf")).hasSize(3);
+		assertThat(choiceNode.get("oneOf").get(2).get("type").asString()).isEqualTo("null");
+
+		JsonNode oas31ChoiceNode = properties.get("oas31Choice");
+		assertThat(oas31ChoiceNode.get("description").asString()).isEqualTo("OAS 3.1 nullable object");
+		assertThat(oas31ChoiceNode.get("oneOf")).hasSize(2);
+		assertThat(oas31ChoiceNode.get("oneOf").get(1).get("type").asString()).isEqualTo("null");
+
+		JsonNode anyChoiceNode = properties.get("anyChoice");
+		assertThat(anyChoiceNode.get("description").asString()).isEqualTo("Any choice");
+		assertThat(anyChoiceNode.get("anyOf")).hasSize(3);
+		assertThat(anyChoiceNode.get("anyOf").get(2).get("type").asString()).isEqualTo("null");
+	}
+
+	/**
 	 * Converts an operation with the given request body schema.
 	 * @param bodySchema the request body schema
 	 * @param components the components
